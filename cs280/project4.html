@@ -330,13 +330,13 @@ layout: home
   <!-- ===================================================================== -->
   <h2 class="display-6 mt-5 pt-4 border-top" id="partb">Part B: Feature Matching for Autostitching</h2>
   <p class="mt-3">
-    In Part A every homography came from a list of point correspondences. Here the computer finds those correspondences by itself, following a simplified version of Brown, Szeliski and Winder, <em>"Multi-Image Matching using Multi-Scale Oriented Patches"</em> (CVPR 2005). The pipeline has four steps: detect Harris corners, spread them out with adaptive non-maximal suppression, describe each one with a blurred, normalized 8&times;8 patch, and match the patches with Lowe's ratio test. Then 4-point RANSAC picks out a homography that is consistent with the matches. I run everything at single scale, with no sub-pixel refinement and no rotation invariance, on the same photos as Part A at half resolution (1080&times;1920). All pixel numbers below are at that resolution. Harris itself is the course's <code>harris.py</code>. ANMS, the descriptors, the matching and RANSAC are my own numpy code, and the warping and blending are the Part A code unchanged. For bells &amp; whistles, I implemented <strong>panorama recognition</strong>: the program is given all 10 photos plus 2 unrelated ones, shuffled, and works out which photos belong to which panorama.
+    In Part A every homography came from a list of point correspondences. Here the computer finds those correspondences by itself, following a simplified version of Brown, Szeliski and Winder, <em>"Multi-Image Matching using Multi-Scale Oriented Patches"</em> (CVPR 2005). The pipeline has four steps: detect Harris corners, spread them out with adaptive non-maximal suppression, describe each one with a blurred, normalized 8&times;8 patch, and match the patches with Lowe's ratio test. Then 4-point RANSAC picks out a homography that is consistent with the matches. I run everything at single scale, with no sub-pixel refinement and no rotation invariance, on the same photos as Part A at half resolution (1080&times;1920). All pixel numbers below are at that resolution. For bells &amp; whistles, I implemented <strong>panorama recognition</strong>: the program is given all 10 photos plus 2 unrelated ones, shuffled, and works out which photos belong to which panorama.
   </p>
 
   <!-- ===================================================================== -->
   <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b1">B.1: Harris Corners and Adaptive Non-Maximal Suppression</h2>
   <p>
-    <strong>Harris.</strong> <code>get_harris_corners</code> computes the Harris response \(h\) of the grayscale image (\(\sigma = 1\)) and returns every local maximum at least 20 px from the border. On the lobby photo that is <strong>51,289 corners</strong>. Most of them sit on noise and texture, such as the terrazzo floor, the plaster ceiling and the wood grain.
+    <strong>Harris.</strong> <code>get_harris_corners</code> computes the Harris response \(h\) of the grayscale image (\(\sigma = 1\)) and returns every local maximum at least 20 px from the border. On the lobby photo that is <strong>51,289 corners</strong>.
   </p>
   <div class="row g-3">
     <div class="col-12 col-md-8 mx-auto">
@@ -347,10 +347,10 @@ layout: home
     </div>
   </div>
   <p>
-    <strong>Why not just keep the strongest corners?</strong> The strongest responses cluster where the contrast is highest. In the middle panel below, the 500 strongest corners almost all land on the flower arrangement and the plants. A homography fit only from those would be poorly constrained everywhere else.
+    The strongest responses cluster where the contrast is highest. In the middle panel below, the 500 strongest corners almost all land on the flower arrangement and the plants. A homography fit only from those would be poorly constrained everywhere else.
   </p>
   <p>
-    <strong>ANMS</strong> (paper section 3) keeps points that are strong <em>and</em> spread out. For each corner \(\mathbf{x}_i\), I compute its suppression radius, the distance to the nearest corner that is clearly stronger:
+    <strong>ANMS</strong> resolves this by keeping points that are strong <em>and</em> spread out. For each corner \(\mathbf{x}_i\), I compute its suppression radius, the distance to the nearest corner that is clearly stronger:
   </p>
   \[
   r_i = \min_j \; \lVert \mathbf{x}_i - \mathbf{x}_j \rVert
@@ -384,7 +384,7 @@ layout: home
   <!-- ===================================================================== -->
   <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b2">B.2: Feature Descriptors</h2>
   <p>
-    Each descriptor is an <strong>8&times;8 patch sampled with a spacing of 5 px</strong>, so it covers a 40&times;40 window around the corner (paper section 4, without the rotation and without the wavelet step).
+    Each descriptor is an <strong>8&times;8 patch sampled with a spacing of 5 px</strong>, so it covers a 40&times;40 window around the corner.
   </p>
   <ol>
     <li><strong>Blur first.</strong> Sampling every 5th pixel would alias badly, so I sample from a Gaussian-blurred copy of the image (\(\sigma = 2.5\), about half the spacing). This plays the role of the paper's coarser pyramid level. The descriptor then describes the overall shape of the neighborhood rather than individual pixels, which makes it tolerant of the 1&ndash;2 px localization error of corners without sub-pixel refinement and of the slight perspective change between views.</li>
@@ -412,10 +412,10 @@ layout: home
   \frac{e_{1\text{-NN}}}{e_{2\text{-NN}}} < 0.6 .
   \]
   <p>
-    The idea (paper section 5) is that a correct match should be much better than the best <em>wrong</em> candidate, and the second-nearest neighbor estimates how good a wrong match can get. A raw distance threshold can't distinguish a distinctive feature with a perfect match from a feature in repetitive texture with many equally good matches. The ratio can.
+    The idea is that a correct match should be much better than the best wrong candidate, and the second-nearest neighbor estimates how good a wrong match can get. A raw distance threshold can't distinguish a distinctive feature with a perfect match from a feature in repetitive texture with many equally good matches. The ratio can.
   </p>
   <p>
-    <strong>Choosing the threshold.</strong> I made my own version of the paper's Figure 6b. Over all 7 image pairs, I took every feature's 1-NN and labeled it <em>correct</em> if it lands within 2 px of where the final RANSAC homography predicts. The histogram has the same shape as the paper's. Correct matches peak around 0.3&ndash;0.4, and incorrect ones pile up near 1, because a feature with no true partner has two similarly bad candidates.
+    <strong>Choosing the threshold.</strong> I made my own version of the paper's Figure 6b. Over all 7 image pairs, I took every feature's 1-NN and labeled it correct if it lands within 2 px of where the final RANSAC homography predicts. The histogram has the same shape as the paper's. Correct matches peak around 0.3&ndash;0.4, and incorrect ones pile up near 1, because a feature with no true partner has two similarly bad candidates.
   </p>
   <div class="row g-3">
     <div class="col-12 col-md-8 mx-auto">
@@ -562,7 +562,7 @@ layout: home
   <!-- ===================================================================== -->
   <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b5">B.5 Bells &amp; Whistles: Panorama Recognition</h2>
   <p>
-    So far I told the program which photos go together and in what order. For this part it gets an <strong>unordered</strong> set: the 10 photos from my three sets plus two unrelated images (the campus building from Project 3 and Nutmeg the cat from Project 2), shuffled with a fixed seed. The file names are hidden from the algorithm. It has to decide which photos overlap, group them into panoramas, decide how to chain them, and reject the photos that don't belong. I follow Brown &amp; Lowe, <em>"Automatic Panoramic Image Stitching using Invariant Features"</em> (IJCV 2007):
+    So far I told the program which photos go together and in what order. For this part it gets an unordered set: the 10 photos from my three sets plus two unrelated images (the campus building from Project 3 and Nutmeg the cat from Project 2), shuffled with a fixed seed. It has to decide which photos overlap, group them into panoramas, decide how to chain them, and reject the photos that don't belong. I follow Brown &amp; Lowe, <em>"Automatic Panoramic Image Stitching using Invariant Features"</em> (IJCV 2007):
   </p>
   <ol>
     <li><strong>Match every pair.</strong> Features for all 12 images, then ratio-test matching and RANSAC for all 66 pairs. Here RANSAC stops adaptively once an all-inlier sample has been drawn with 99.9% probability, capped at 3000 iterations. All 66 pairs take about 9 s.</li>
@@ -596,7 +596,7 @@ layout: home
     The two rejections are harmless, because those photos are connected through their middle neighbors anyway. The spanning tree also never uses the weak lobby edge, since both photos have much stronger links to the middle photo.
   </p>
   <p>
-    The result is exactly right: <strong>three panoramas</strong> {#11, #7, #9} = apartment, {#2, #6, #4} = lobby and {#3, #1, #8, #5} = street, each in the correct left-to-right order. The campus (#0) and the cat (#10) are rejected. The automatically chosen references (#7, #6, #1) are the same ones I picked by hand in Part A. For the street set the tree rebuilt my hand-chosen chain: right &rarr; mid-right &rarr; mid-left, because right&ndash;mid-right (177 inliers) is stronger than right&ndash;mid-left (77).
+    The result was correct: three panoramas {#11, #7, #9} = apartment, {#2, #6, #4} = lobby and {#3, #1, #8, #5} = street, each in the correct left-to-right order. The campus (#0) and the cat (#10) are rejected. The automatically chosen references (#7, #6, #1) are the same ones I picked by hand in Part A. For the street set the tree rebuilt my hand-chosen chain: right &rarr; mid-right &rarr; mid-left, because right&ndash;mid-right (177 inliers) is stronger than right&ndash;mid-left (77).
   </p>
   <div class="row g-3">
     <div class="col-12 col-md-4"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_rec_panorama3.jpg" class="figure-img img-fluid rounded" alt="Recognized panorama: apartment"><figcaption class="figure-caption text-center">Found: #11 #7 #9 (apartment)</figcaption></figure></div>

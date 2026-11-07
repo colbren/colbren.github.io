@@ -7,7 +7,8 @@ layout: home
   <p><a href="{{ site.baseurl }}/cs280/">&larr; Back to CS280</a></p>
 
   <h1 class="display-5">Project 4: Image Warping and Mosaicing</h1>
-  <h2 class="h4 text-muted">Part A</h2>
+  <p class="text-muted mb-1"><a href="#a1">Part A: manual homographies, warping, mosaics</a> &middot; <a href="#partb">Part B: automatic feature matching and autostitching</a></p>
+  <h2 class="h4 text-muted mt-4">Part A</h2>
 
   <p class="mt-3">
     In this part I shoot overlapping photos by rotating the camera in place, recover the homography between each pair from point correspondences, and use inverse warping to rectify planar objects and stitch the photos into mosaics. Everything below is my own numpy code. The homography is a least-squares solve with <code>np.linalg.lstsq</code>, and both interpolation methods are written by hand. No <code>findHomography</code>, <code>warpPerspective</code>, <code>skimage.transform</code> or <code>griddata</code> is used. For bells &amp; whistles, I project the mosaics onto a cylinder and a sphere, sampling directly from the original photos.
@@ -323,6 +324,289 @@ layout: home
     Compared with the planar mosaic, the cylinder gives every degree of pan the same width. The right-hand building and crosswalk in set 3 are no longer stretched outward, and the overall shape is a near-rectangle instead of a bow tie. The trade-off is that straight horizontal lines away from the horizon now curve, like the sidewalk edge and the ceiling in the indoor sets, because a cylinder can't keep both those lines and the verticals straight. The sphere also compresses the top and bottom, which the tall portrait photos make noticeable (it is about 650 px shorter). For these 90&ndash;95&deg; horizontal panoramas, the cylinder looks the most natural.
   </p>
 
+
+  <!-- ===================================================================== -->
+  <!-- =============================== PART B =============================== -->
+  <!-- ===================================================================== -->
+  <h2 class="display-6 mt-5 pt-4 border-top" id="partb">Part B: Feature Matching for Autostitching</h2>
+  <p class="mt-3">
+    In Part A every homography came from a list of point correspondences. Here the computer finds those correspondences by itself, following a simplified version of Brown, Szeliski and Winder, <em>"Multi-Image Matching using Multi-Scale Oriented Patches"</em> (CVPR 2005). The pipeline has four steps: detect Harris corners, spread them out with adaptive non-maximal suppression, describe each one with a blurred, normalized 8&times;8 patch, and match the patches with Lowe's ratio test. Then 4-point RANSAC picks out a homography that is consistent with the matches. I run everything at single scale, with no sub-pixel refinement and no rotation invariance, on the same photos as Part A at half resolution (1080&times;1920). All pixel numbers below are at that resolution. Harris itself is the course's <code>harris.py</code>. ANMS, the descriptors, the matching and RANSAC are my own numpy code, and the warping and blending are the Part A code unchanged. For bells &amp; whistles, I implemented <strong>panorama recognition</strong>: the program is given all 10 photos plus 2 unrelated ones, shuffled, and works out which photos belong to which panorama.
+  </p>
+
+  <!-- ===================================================================== -->
+  <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b1">B.1: Harris Corners and Adaptive Non-Maximal Suppression</h2>
+  <p>
+    <strong>Harris.</strong> <code>get_harris_corners</code> computes the Harris response \(h\) of the grayscale image (\(\sigma = 1\)) and returns every local maximum at least 20 px from the border. On the lobby photo that is <strong>51,289 corners</strong>. Most of them sit on noise and texture, such as the terrazzo floor, the plaster ceiling and the wood grain.
+  </p>
+  <div class="row g-3">
+    <div class="col-12 col-md-8 mx-auto">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_harris_response_img2-middle.jpg" class="figure-img img-fluid rounded" alt="Lobby middle photo next to its Harris response map on a log scale, bright at corners and texture">
+        <figcaption class="figure-caption text-center">Harris response (log scale). Every bright speck is a local maximum.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p>
+    <strong>Why not just keep the strongest corners?</strong> The strongest responses cluster where the contrast is highest. In the middle panel below, the 500 strongest corners almost all land on the flower arrangement and the plants. A homography fit only from those would be poorly constrained everywhere else.
+  </p>
+  <p>
+    <strong>ANMS</strong> (paper section 3) keeps points that are strong <em>and</em> spread out. For each corner \(\mathbf{x}_i\), I compute its suppression radius, the distance to the nearest corner that is clearly stronger:
+  </p>
+  \[
+  r_i = \min_j \; \lVert \mathbf{x}_i - \mathbf{x}_j \rVert
+  \quad \text{subject to} \quad f(\mathbf{x}_i) < c_{\text{robust}}\, f(\mathbf{x}_j),
+  \qquad c_{\text{robust}} = 0.9
+  \]
+  <p>
+    Then I keep the \(n\) corners with the largest radii. The global maximum has \(r = \infty\). A weak corner next to a strong one gets a tiny radius, and a moderately strong corner in an otherwise empty region gets a large one. \(c_{\text{robust}} = 0.9\) means a neighbor has to be at least about 10% stronger to suppress a point, so two near-equal corners don't knock each other out. I implemented it as a masked pairwise-distance matrix, computed in chunks of 2048 rows.
+  </p>
+  <p>
+    <strong>A strength cutoff first.</strong> The paper only considers maxima above a strength threshold, and it turned out to matter here too. I pass only the 20,000 strongest maxima to ANMS. When I ran ANMS on all ~51,000, the weakest maxima, sitting in blank regions like the night sky and bare walls, had no stronger corner nearby, so they got large radii (up to 137 px) and filled more than a quarter of the selection. In the night sky some of the chosen points were at \(2 \times 10^{-6}\) of the strongest response. Those points are pure noise and never match. Without the cutoff, set 3 left &rarr; mid-left got 38 RANSAC inliers instead of 125, and set 1 right &rarr; middle got 66 instead of 112. The cutoff also cuts the \(O(n^2)\) ANMS from about 35 s to 4 s per photo.
+  </p>
+  <div class="row g-3">
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_corners_img2-middle.jpg" class="figure-img img-fluid rounded" alt="Three copies of the lobby photo: all 51 thousand Harris corners as a yellow haze, the strongest 500 clustered on the flowers, and 500 ANMS corners spread over the whole image">
+        <figcaption class="figure-caption text-center">Lobby, middle photo: all Harris corners / strongest 500 / 500 after ANMS</figcaption>
+      </figure>
+    </div>
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_corners_img1-middle.jpg" class="figure-img img-fluid rounded" alt="Same three panels for the apartment middle photo">
+        <figcaption class="figure-caption text-center">Apartment, middle photo: the same comparison</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p>
+    ANMS covers the whole frame, including the plain wall, ceiling and floor, where the only corners are weak. Many of those weak corners turn out to be useless for matching, but enough of them are real (light fixtures, door hardware, floor tiles) that the RANSAC inliers end up covering the whole overlap. The figures show 500 points, as in the paper. For matching I keep 1000 per photo, because at 1080&times;1920 the overlaps are big enough to use them. On three test pairs, 1000 points gave 1.5&ndash;1.8&times; as many RANSAC inliers as 500.
+  </p>
+
+  <!-- ===================================================================== -->
+  <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b2">B.2: Feature Descriptors</h2>
+  <p>
+    Each descriptor is an <strong>8&times;8 patch sampled with a spacing of 5 px</strong>, so it covers a 40&times;40 window around the corner (paper section 4, without the rotation and without the wavelet step).
+  </p>
+  <ol>
+    <li><strong>Blur first.</strong> Sampling every 5th pixel would alias badly, so I sample from a Gaussian-blurred copy of the image (\(\sigma = 2.5\), about half the spacing). This plays the role of the paper's coarser pyramid level. The descriptor then describes the overall shape of the neighborhood rather than individual pixels, which makes it tolerant of the 1&ndash;2 px localization error of corners without sub-pixel refinement and of the slight perspective change between views.</li>
+    <li><strong>Sample.</strong> The 8&times;8 grid sits at offsets \(-17.5, -12.5, \ldots, 17.5\) from the corner, so it is centered exactly on it. Samples are taken with my bilinear interpolator from Part A.</li>
+    <li><strong>Bias/gain normalize.</strong> \(\mathbf{d} \leftarrow (\mathbf{d} - \mu) / \sigma\). This removes affine brightness changes, which matters a lot for the night photos: in set 3 neighboring photos differ in exposure by up to 1.6&times;.</li>
+  </ol>
+  <div class="row g-3">
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_descriptors_img2-middle.jpg" class="figure-img img-fluid rounded" alt="Eight feature locations on the lobby photo, each shown as its 40 by 40 color window, the blurred window, and the normalized 8 by 8 descriptor">
+        <figcaption class="figure-caption text-center">Eight ANMS features: the 40&times;40 window, the blurred window, and the normalized 8&times;8 descriptor (each shown with its own contrast stretch)</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p>
+    Normalization turns nearly flat windows into strong patterns. Feature 1 (bare ceiling) and feature 7 (the white counter) look almost uniform in color, but after normalization their faint shading fills the full range. Such features match poorly, and the ratio test in B.3 is what screens them out. Features 6 and 8 (the chair leg against the floor, and the edge of the wood paneling) and 4 (a light fixture) give distinctive, high-contrast descriptors.
+  </p>
+
+  <!-- ===================================================================== -->
+  <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b3">B.3: Feature Matching</h2>
+  <p>
+    For every descriptor in image A, I find its nearest and second-nearest neighbors in image B by Euclidean distance, using <code>dist2</code> from <code>harris.py</code> on the 64-D vectors. Following Lowe, I accept the match only if
+  </p>
+  \[
+  \frac{e_{1\text{-NN}}}{e_{2\text{-NN}}} < 0.6 .
+  \]
+  <p>
+    The idea (paper section 5) is that a correct match should be much better than the best <em>wrong</em> candidate, and the second-nearest neighbor estimates how good a wrong match can get. A raw distance threshold can't distinguish a distinctive feature with a perfect match from a feature in repetitive texture with many equally good matches. The ratio can.
+  </p>
+  <p>
+    <strong>Choosing the threshold.</strong> I made my own version of the paper's Figure 6b. Over all 7 image pairs, I took every feature's 1-NN and labeled it <em>correct</em> if it lands within 2 px of where the final RANSAC homography predicts. The histogram has the same shape as the paper's. Correct matches peak around 0.3&ndash;0.4, and incorrect ones pile up near 1, because a feature with no true partner has two similarly bad candidates.
+  </p>
+  <div class="row g-3">
+    <div class="col-12 col-md-8 mx-auto">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_ratio_hist.jpg" class="figure-img img-fluid rounded" alt="Histogram of the nearest neighbor distance ratio: correct matches concentrated between 0.1 and 0.6, incorrect matches piled up near 1">
+        <figcaption class="figure-caption text-center">\(e_{1\text{-NN}} / e_{2\text{-NN}}\) for correct and incorrect 1-NN matches, pooled over all 7 pairs (each histogram normalized)</figcaption>
+      </figure>
+    </div>
+  </div>
+  <table class="table table-sm w-auto mx-auto">
+    <thead><tr><th>threshold</th><th>correct matches kept</th><th>incorrect matches kept</th><th>inlier fraction of what's kept</th></tr></thead>
+    <tbody>
+      <tr><td>0.4</td><td>53%</td><td>7%</td><td>58%</td></tr>
+      <tr><td>0.5</td><td>71%</td><td>10%</td><td>54%</td></tr>
+      <tr class="table-active"><td><strong>0.6</strong></td><td><strong>84%</strong></td><td><strong>14%</strong></td><td><strong>51%</strong></td></tr>
+      <tr><td>0.7</td><td>92%</td><td>18%</td><td>46%</td></tr>
+      <tr><td>0.8</td><td>96%</td><td>25%</td><td>40%</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Lowe's usual 0.8 would keep almost every correct match, but it would also let in many more wrong ones. 0.6 is close to where the two distributions cross. It keeps 84% of the correct matches while about half of the surviving matches are correct, which is plenty for RANSAC. Going lower buys little extra purity and throws away correct matches. "Incorrect" here also counts correct matches that are off by more than 2 px because of parallax, so the real numbers are slightly better than the table.
+  </p>
+  <div class="row g-3">
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic2_matches_img2-left.jpg" class="figure-img img-fluid rounded" alt="Lobby left and middle photos side by side with 212 colored lines joining matched features">
+        <figcaption class="figure-caption text-center">Set 2, left &rarr; middle: the 212 matches that pass the ratio test. Most run in parallel across the overlap. The diagonal lines are mismatches.</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-6">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic1_matches_img1-left.jpg" class="figure-img img-fluid rounded" alt="Apartment left and middle photos with matched features">
+        <figcaption class="figure-caption text-center">Set 1, left &rarr; middle (230 matches)</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-6">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic3_matches_img3-right.jpg" class="figure-img img-fluid rounded" alt="Street right and mid-right photos with matched features">
+        <figcaption class="figure-caption text-center">Set 3, right &rarr; mid-right (345 matches)</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-10 mx-auto">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic2_matched_patches_img2-left.jpg" class="figure-img img-fluid rounded" alt="Six pairs of matched 8 by 8 descriptors from the lobby left and middle photos, nearly identical within each pair">
+        <figcaption class="figure-caption text-center">The six most distinctive matches between the lobby left and middle photos. Each column is one descriptor in image A and its match in image B.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b4">B.4: RANSAC and Automatic Mosaics</h2>
+  <p>
+    Even after the ratio test, about half the matches are wrong, and a single bad match ruins a least-squares homography. I implemented 4-point RANSAC from scratch:
+  </p>
+  <ol>
+    <li>Pick 4 random matches and compute the exact homography through them with Part A's <code>computeH</code>.</li>
+    <li>Map every matched point in A through \(H\), and count as inliers the matches that land within \(\varepsilon = 2\) px of their partner in B.</li>
+    <li>Repeat 4000 times and keep the largest inlier set (ties go to the set with smaller total error).</li>
+    <li>Refit \(H\) by least squares on all of those inliers, collect the inliers again with the refined \(H\), and repeat until the set stops changing.</li>
+  </ol>
+  <p>
+    With about 50% inliers, a random 4-sample is all-inlier with probability \(0.5^4 \approx 6\%\), so 4000 iterations leave essentially no chance of missing. They take about 0.3 s per pair. I picked \(\varepsilon = 2\) px because the corners are only pixel-accurate, so a tighter threshold would reject correct matches. A looser one let RANSAC drift toward a different plane in scenes with parallax. Over 12 test runs (3 pairs, 2 feature counts, 2 seeds), the mean distance from Part A's points under the automatic \(H\) was 1.2&ndash;2.8 px with \(\varepsilon = 3\), versus 1.0&ndash;1.3 px with \(\varepsilon = 2\) in all but one run.
+  </p>
+  <div class="row g-3">
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic2_ransac_img2-left.jpg" class="figure-img img-fluid rounded" alt="Lobby left and middle photos: 86 green inlier lines all parallel, 126 red outlier lines">
+        <figcaption class="figure-caption text-center">Set 2, left &rarr; middle: 86 RANSAC inliers (green) and 126 rejected matches (red)</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-6">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic1_ransac_img1-right.jpg" class="figure-img img-fluid rounded" alt="Apartment right and middle photos with RANSAC inliers and outliers">
+        <figcaption class="figure-caption text-center">Set 1, right &rarr; middle: 112 inliers</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-6">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_mosaic3_ransac_img3-left.jpg" class="figure-img img-fluid rounded" alt="Street left and mid-left photos with RANSAC inliers and outliers">
+        <figcaption class="figure-caption text-center">Set 3, left &rarr; mid-left: 125 inliers</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p>
+    Not every red line is necessarily a bad match. Some of the near-horizontal red lines on the lobby floor look like correct matches that miss the 2 px threshold. The floor is close to the camera, so it has some parallax relative to the far wall and door that dominate the inlier set.
+  </p>
+  <p>
+    The recovered homography for set 2, left &rarr; middle, converted back to full-resolution coordinates, is close to the one in A.2:
+  </p>
+  \[
+  H^{\text{auto}}_{\text{left}\to\text{mid}} =
+  \begin{bmatrix}
+  1.4216 & 0.0361 & -1526.18 \\
+  0.3528 & 1.2909 & -493.12 \\
+  0.000201 & -0.0000050 & 1
+  \end{bmatrix}
+  \qquad
+  H^{\text{Part A}}_{\text{left}\to\text{mid}} =
+  \begin{bmatrix}
+  1.4119 & 0.0277 & -1497.78 \\
+  0.3527 & 1.2773 & -480.51 \\
+  0.000200 & -0.0000080 & 1
+  \end{bmatrix}
+  \]
+
+  <h3 class="h4 mt-5 mb-3" id="b4-compare">Part A vs. automatic</h3>
+  <p>
+    To compare the two fairly, both mosaics are built by exactly the same code: the same reference image, the same chain of pairwise homographies, and Part A's warp, gain compensation and two-band blend. Only the homographies differ. The "Part A" homographies are the ones from A.2. Their 20 correspondences per pair were chosen with SIFT proposals and my own RANSAC rather than clicked by hand (see A.2), so this is a comparison against a carefully selected correspondence set, not against noisy clicks.
+  </p>
+  <table class="table table-sm mx-auto" style="max-width: 820px;">
+    <thead>
+      <tr><th>pair</th><th>ratio matches</th><th>RANSAC inliers</th><th>inlier error</th><th>Part A points under auto \(H\)</th><th>overlap gradient error, auto / Part A</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>set 1 left &rarr; middle</td><td>230</td><td>95</td><td>0.91 px</td><td>1.31 px</td><td>0.0077 / 0.0076</td></tr>
+      <tr><td>set 1 right &rarr; middle</td><td>268</td><td>112</td><td>1.04 px</td><td>3.68 px</td><td>0.0058 / 0.0072</td></tr>
+      <tr><td>set 2 left &rarr; middle</td><td>212</td><td>86</td><td>1.04 px</td><td>1.03 px</td><td>0.0080 / 0.0091</td></tr>
+      <tr><td>set 2 right &rarr; middle</td><td>207</td><td>105</td><td>1.15 px</td><td>2.03 px</td><td>0.0073 / 0.0083</td></tr>
+      <tr><td>set 3 left &rarr; mid-left</td><td>203</td><td>125</td><td>0.96 px</td><td>1.07 px</td><td>0.0075 / 0.0078</td></tr>
+      <tr><td>set 3 mid-right &rarr; mid-left</td><td>243</td><td>162</td><td>0.99 px</td><td>0.64 px</td><td>0.0085 / 0.0087</td></tr>
+      <tr><td>set 3 right &rarr; mid-right</td><td>345</td><td>185</td><td>1.01 px</td><td>1.13 px</td><td>0.0063 / 0.0063</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>Inlier error</strong> is the mean reprojection error of RANSAC's own inliers, about 1 px for every pair.</li>
+    <li><strong>Part A points under auto \(H\)</strong> maps Part A's 20 correspondences through the automatic homography. For most pairs it is about 1 px, so the two methods agree.</li>
+    <li><strong>Overlap gradient error</strong> judges alignment without favoring either set of points. I warp one image into the other's frame and average \(\lvert\nabla I_a - \nabla I_b\rvert\) over the overlap. Gradients ignore exposure differences, and misaligned edges raise the error. Lower is better.</li>
+  </ul>
+  <p>
+    The automatic homographies are as good as or better than Part A's on every pair except set 1 left, where the two are essentially tied. The biggest disagreement is set 1 right (3.7 px). That pair has the most parallax: the bed and couch are about a meter away. Part A's 20 points and the automatic inlier set settle on slightly different compromises between near and far, and the automatic one has the lower overlap error. Its inliers outnumber Part A's points 5 to 1 and cover the overlap more densely.
+  </p>
+  <div class="row g-3">
+    <div class="col-12"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_mosaic1_manual.jpg" class="figure-img img-fluid rounded" alt="Apartment mosaic from Part A correspondences" style="width: 49%;"> <img src="{{ site.baseurl }}/img/project4/b_mosaic1_auto.jpg" class="figure-img img-fluid rounded" alt="Apartment mosaic from automatic correspondences" style="width: 49%;"><figcaption class="figure-caption text-center">Set 1, apartment: Part A (left) vs. automatic (right)</figcaption></figure></div>
+    <div class="col-12 col-md-8 mx-auto"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_zoom_set1.jpg" class="figure-img img-fluid rounded" alt="Close-up of the desk and lamp seam: Part A and automatic, both sharp"><figcaption class="figure-caption text-center">Close-up at the right seam, 1:1, feather blend (which shows misalignment as ghosting): Part A / automatic</figcaption></figure></div>
+    <div class="col-12"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_mosaic2_manual.jpg" class="figure-img img-fluid rounded" alt="Lobby mosaic from Part A correspondences" style="width: 49%;"> <img src="{{ site.baseurl }}/img/project4/b_mosaic2_auto.jpg" class="figure-img img-fluid rounded" alt="Lobby mosaic from automatic correspondences" style="width: 49%;"><figcaption class="figure-caption text-center">Set 2, lobby: Part A (left) vs. automatic (right)</figcaption></figure></div>
+    <div class="col-12 col-md-8 mx-auto"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_zoom_set2.jpg" class="figure-img img-fluid rounded" alt="Close-up of the TV wall seam: Part A and automatic, both sharp"><figcaption class="figure-caption text-center">Close-up at the right seam (TV wall), feather blend: Part A / automatic</figcaption></figure></div>
+    <div class="col-12"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_mosaic3_manual.jpg" class="figure-img img-fluid rounded" alt="Street mosaic from Part A correspondences" style="width: 49%;"> <img src="{{ site.baseurl }}/img/project4/b_mosaic3_auto.jpg" class="figure-img img-fluid rounded" alt="Street mosaic from automatic correspondences" style="width: 49%;"><figcaption class="figure-caption text-center">Set 3, street corner (4 photos): Part A (left) vs. automatic (right)</figcaption></figure></div>
+    <div class="col-12 col-md-8 mx-auto"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_zoom_set3.jpg" class="figure-img img-fluid rounded" alt="Close-up of the road markings at the left seam: Part A and automatic, both sharp"><figcaption class="figure-caption text-center">Close-up at the left seam (bike-lane marking), feather blend: Part A / automatic</figcaption></figure></div>
+  </div>
+  <p>
+    At full size the two versions are hard to tell apart. Even with feathering, which makes any misalignment visible as a double image, the close-ups are sharp in both. The outlines differ slightly where the homographies extrapolate far from the overlap: the far corners of set 1's right photo move by up to 140 px, because a small difference in the perspective terms grows with distance. Inside the overlap, where it matters, they agree to about a pixel. The difference is in the effort: Part A needed a correspondence set for every pair, while here the whole pipeline goes from the raw photos to all three mosaics in about a minute.
+  </p>
+
+  <!-- ===================================================================== -->
+  <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="b5">B.5 Bells &amp; Whistles: Panorama Recognition</h2>
+  <p>
+    So far I told the program which photos go together and in what order. For this part it gets an <strong>unordered</strong> set: the 10 photos from my three sets plus two unrelated images (the campus building from Project 3 and Nutmeg the cat from Project 2), shuffled with a fixed seed. The file names are hidden from the algorithm. It has to decide which photos overlap, group them into panoramas, decide how to chain them, and reject the photos that don't belong. I follow Brown &amp; Lowe, <em>"Automatic Panoramic Image Stitching using Invariant Features"</em> (IJCV 2007):
+  </p>
+  <ol>
+    <li><strong>Match every pair.</strong> Features for all 12 images, then ratio-test matching and RANSAC for all 66 pairs. Here RANSAC stops adaptively once an all-inlier sample has been drawn with 99.9% probability, capped at 3000 iterations. All 66 pairs take about 9 s.</li>
+    <li><strong>Verify each pair.</strong> Brown &amp; Lowe accept a pair as overlapping if \(n_{\text{inliers}} > \alpha + \beta\, n_{\text{matches}}\), with \(\alpha = 8\) and \(\beta = 0.3\). This comes from a probabilistic model: if the images really overlap, a large fraction of their matches should agree with one homography, while for unrelated images a few chance matches can still line up by luck.</li>
+    <li><strong>Find panoramas.</strong> These are the connected components of the graph of accepted pairs. An image with no accepted pair is reported as not belonging to any panorama.</li>
+    <li><strong>Stitch each panorama.</strong> I take the maximum spanning tree of the component, weighted by inlier count, so each image is chained to the reference through its strongest matches. The reference is the tree's center (the image with the fewest hops to the farthest one), which keeps chains short. Homographies are composed along the tree, the images are sorted left to right by where their centers land, and Part A's two-band blend does the rest.</li>
+  </ol>
+  <div class="row g-3">
+    <div class="col-12">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_rec_inputs.jpg" class="figure-img img-fluid rounded" alt="Twelve shuffled input images numbered 0 to 11: apartment, lobby and street photos mixed with a campus building and a cat">
+        <figcaption class="figure-caption text-center">The input, in the order the algorithm sees it</figcaption>
+      </figure>
+    </div>
+    <div class="col-12 col-md-8 mx-auto">
+      <figure class="figure w-100">
+        <img src="{{ site.baseurl }}/img/project4/b_rec_inlier_matrix.jpg" class="figure-img img-fluid rounded" alt="12 by 12 matrix of RANSAC inlier counts, reordered so three bright blocks appear along the diagonal; accepted pairs highlighted in yellow">
+        <figcaption class="figure-caption text-center">RANSAC inliers for all 66 pairs, rows reordered by discovered panorama. Accepted pairs are highlighted.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p>
+    The separation is clean. The 10 accepted pairs have 36&ndash;177 inliers, and the 56 rejected pairs have at most 15. Unrelated images never get more than 5 inliers out of their chance matches. The closest calls were all pairs of the same scene at opposite ends of a set:
+  </p>
+  <ul>
+    <li><strong>Lobby left&ndash;right</strong> (40&deg; apart, a thin sliver of overlap): 36 inliers vs. a threshold of 34.7, accepted.</li>
+    <li><strong>Apartment left&ndash;right</strong>: 15 vs. 16.4, rejected.</li>
+    <li><strong>Street left&ndash;right</strong> (46&deg; apart): 11 vs. 12.8, rejected.</li>
+  </ul>
+  <p>
+    The two rejections are harmless, because those photos are connected through their middle neighbors anyway. The spanning tree also never uses the weak lobby edge, since both photos have much stronger links to the middle photo.
+  </p>
+  <p>
+    The result is exactly right: <strong>three panoramas</strong> {#11, #7, #9} = apartment, {#2, #6, #4} = lobby and {#3, #1, #8, #5} = street, each in the correct left-to-right order. The campus (#0) and the cat (#10) are rejected. The automatically chosen references (#7, #6, #1) are the same ones I picked by hand in Part A. For the street set the tree rebuilt my hand-chosen chain: right &rarr; mid-right &rarr; mid-left, because right&ndash;mid-right (177 inliers) is stronger than right&ndash;mid-left (77).
+  </p>
+  <div class="row g-3">
+    <div class="col-12 col-md-4"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_rec_panorama3.jpg" class="figure-img img-fluid rounded" alt="Recognized panorama: apartment"><figcaption class="figure-caption text-center">Found: #11 #7 #9 (apartment)</figcaption></figure></div>
+    <div class="col-12 col-md-4"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_rec_panorama2.jpg" class="figure-img img-fluid rounded" alt="Recognized panorama: lobby"><figcaption class="figure-caption text-center">Found: #2 #6 #4 (lobby)</figcaption></figure></div>
+    <div class="col-12 col-md-4"><figure class="figure w-100"><img src="{{ site.baseurl }}/img/project4/b_rec_panorama1.jpg" class="figure-img img-fluid rounded" alt="Recognized panorama: street corner"><figcaption class="figure-caption text-center">Found: #3 #1 #8 #5 (street)</figcaption></figure></div>
+  </div>
+  <p>
+    The verification rule depends on two things that would need care in general. The descriptors are not rotation invariant, so a photo taken with the phone turned 90&deg; would fail to match. Everything is also single scale, so a zoomed-in shot of the same scene would fail too. My sets happen to be shot upright with a fixed zoom. The paper's oriented, multi-scale patches are exactly what removes those two limits.
+  </p>
+
   <!-- ============================== Learned ============================== -->
   <h2 class="h3 mt-5 mb-3 border-bottom pb-2" id="learned">What I Learned</h2>
   <p>
@@ -330,5 +614,8 @@ layout: home
   </p>
   <p>
     I was also surprised that a homography is "just" \(K R K^{-1}\) when the camera only rotates. Once I fit the focal length and rotations directly, the same correspondences gave me a camera model good to about 2 px, and the cylindrical and spherical panoramas came almost for free. The inverse-warping loop stays the same and only the function that maps an output pixel to a ray changes.
+  </p>
+  <p>
+    Part B taught me how much of the work is <em>rejecting</em> things. Every stage throws away most of its input: the strength cutoff discards the noise-level corners, ANMS keeps 1000 of about 50,000 corners, the ratio test keeps roughly one feature in five, and RANSAC rejects about half of what remains. Each filter is crude on its own, but together they leave only correct matches. Reading the paper closely mattered more than I expected. The details I first wanted to skip turned out to carry the method: blurring before sampling the 40&times;40 window, \(c_{\text{robust}}\), the ratio instead of a raw distance, and even the strength threshold before ANMS. The same matching scores, used as evidence for whether two images overlap at all, were enough to sort a shuffled pile of photos into panoramas.
   </p>
 </div>

@@ -1,9 +1,10 @@
 // Shared plumbing for the 3D scenes: renderer, pause when off screen, resolution that adapts to the machine.
-import { WebGLRenderer, ACESFilmicToneMapping, SRGBColorSpace, Texture, LinearMipmapLinearFilter, HalfFloatType, WebGLRenderTarget, Vector2 } from 'three';
+import { WebGLRenderer, ACESFilmicToneMapping, SRGBColorSpace, Texture, LinearMipmapLinearFilter, HalfFloatType, WebGLRenderTarget, Vector2, Vector3, DepthTexture, FloatType } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Lux, Average, Finish, Temporal, softShadows } from './lux.js';
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const coarse = matchMedia('(pointer: coarse)').matches;
@@ -24,23 +25,36 @@ export async function texture(url, { srgb = true, aniso = 8, flip = true } = {})
 
 export function stage(host, { bloom = null, alpha = false, shadows = false, maxDpr = 2, tone = 1, still = false } = {}) {
   const canvas = host.querySelector('canvas') || host.appendChild(document.createElement('canvas'));
-  const r = new WebGLRenderer({ canvas, antialias: !bloom, alpha, powerPreference: 'high-performance' });
-  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = tone; r.shadowMap.enabled = shadows;
+  const r = new WebGLRenderer({ canvas, antialias: !bloom, alpha, preserveDrawingBuffer: !!window.__cap, powerPreference: 'high-performance' });
+  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = tone; r.shadowMap.enabled = shadows; if (shadows === 'soft') softShadows(r);
   let dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : maxDpr), w = 0, h = 0, comp = null, bp = null;
+  let fit = 1; // share of the starting resolution this machine can hold
   const s = { host, canvas, r, w, h, onSize: [], frame: null, draw: null, visible: false, t: 0, compose };
-  function compose(scene, camera, pre) {
-    const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: coarse ? 2 : 4 });
-    comp = new EffectComposer(r, rt); const rp = new RenderPass(scene, camera); if (pre) pre(comp, rp); comp.addPass(rp);
+  function compose(scene, camera, look) {
+    const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: look ? 0 : coarse ? 2 : 4, depthTexture: look ? new DepthTexture(4, 4, FloatType) : null });
+    comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, camera)); s.cam = look?.cam || camera; if (look) { s.look = new Lux(s.cam, look); if (coarse) s.look.q = 0; comp.addPass(s.look); if (!window.__acc) { s.taa = new Temporal(s.cam, camera); s.taa.depth = () => s.look.depth; comp.addPass(s.taa); } }
     if (bloom) { bp = new UnrealBloomPass(new Vector2(4, 4), bloom[0], bloom[1], bloom[2]);
       // One undefined pixel would be blurred over the whole frame and turn it black, so drop those before the blur.
       const hp = bp.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('float v = luminance', 'uvec4 bits = floatBitsToUint(texel); if (any(equal(bits & 0x7f800000u, uvec4(0x7f800000u)))) texel = vec4(0., 0., 0., 1.); float v = luminance');
       if (!hp.fragmentShader.includes('floatBitsToUint')) console.warn('bloom guard not applied'); comp.addPass(bp); }
-    comp.addPass(new OutputPass()); s.comp = comp; s.bloom = bp; s.draw = () => comp.render(); size(true); return comp;
+    const avg = window.__acc ? new Average() : null; if (avg) comp.addPass(avg);
+    comp.addPass(look ? new Finish(look.finish) : new OutputPass()); s.comp = comp; s.bloom = bp; s.draw = avg ? () => sample(avg) : s.taa ? temporal : () => comp.render(); size(true); return comp;
+  }
+  function temporal() {
+    const ph = (s.taa.i + 1) * .61803 % 1; s.look.phase = ph; for (const l of s.areas || []) { l.userData.rad ??= l.shadow.radius; l.shadow.radius = l.userData.rad + ph * .001; }
+    s.taa.follow(s.moving); s.taa.begin(); comp.render(); s.taa.end();
+  }
+  // Recording only: average jittered renders so edges, area lights and lens blur resolve cleanly
+  function sample(avg) {
+    const N = window.__acc, c = s.cam, P = c.position.clone(), L = (s.areas || []).map(l => ({ l, p: l.position.clone(), q: l.shadow.radius })), f = s.look?.dof, X = new Vector3(), Y = new Vector3(), Z = new Vector3(), h = (i, b) => { let q = 1, v = 0; i++; while (i) { q /= b; v += q * (i % b); i = i / b | 0; } return v; }; window.__lens = N > 8; r.shadowMap.autoUpdate = true;
+    for (let i = 0; i < N; i++) { avg.i = i; window.__ns = h(i, 11); c.position.copy(P); c.updateProjectionMatrix(); const e = c.projectionMatrix.elements, W = s.w * dpr, H = s.h * dpr; e[8] += (h(i, 2) - .5) * 2 / W; e[9] += (h(i, 3) - .5) * 2 / H; if (f && f.a > 0) { const R = f.a * f.f / e[5] * 1.9, q = Math.sqrt(h(i, 5)) * R, a = h(i, 7) * 6.2832, ax = Math.cos(a) * q, ay = Math.sin(a) * q; c.matrixWorld.extractBasis(X, Y, Z); c.position.addScaledVector(X, ax).addScaledVector(Y, ay); e[8] -= e[0] * ax / f.f; e[9] -= e[5] * ay / f.f; } c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
+      for (const { l, p, q } of L) { Z.copy(p).sub(l.target.position); const d = Z.length(); X.set(0, 1, 0).cross(Z).normalize(); Y.crossVectors(Z, X).normalize(); const a = h(i, 13) * 6.2832, k = Math.sqrt(h(i, 17)) * Math.tan(l.userData.ang) * d; l.position.copy(p).addScaledVector(X, Math.cos(a) * k).addScaledVector(Y, Math.sin(a) * k); l.shadow.radius = 2; } comp.render(); }
+    c.position.copy(P); c.updateProjectionMatrix(); c.updateMatrixWorld(); for (const { l, p, q } of L) { l.position.copy(p); l.shadow.radius = q; }
   }
   function size(force) {
     const b = host.getBoundingClientRect(), nw = Math.max(1, Math.round(b.width)), nh = Math.max(1, Math.round(b.height));
     if (window.__cap && s.w && !force) return; if (!force && nw === s.w && nh === s.h) return;
-    s.w = nw; s.h = nh; r.setPixelRatio(dpr); r.setSize(nw, nh, false);
+    s.w = nw; s.h = nh; if (s.look && !window.__cap) dpr = Math.min(devicePixelRatio || 1, Math.max(.6, Math.sqrt((coarse ? 9e5 : Math.max(1.9e6, Math.min(nw * nh, 3.2e6))) / (nw * nh)) * fit)); r.setPixelRatio(dpr); r.setSize(nw, nh, false);
     if (comp) { comp.setPixelRatio(dpr); comp.setSize(nw, nh); }
     s.onSize.forEach(f => f(nw, nh));
   }
@@ -55,11 +69,11 @@ export function stage(host, { bloom = null, alpha = false, shadows = false, maxD
     const raw = last ? now - last : 16; last = now; const dt = Math.min(raw, 50) / 1000; s.t += dt;
     s.frame(dt, s.t); if (s.draw) s.draw();
     // Drop resolution a step if this machine can't hold the frame rate.
-    if (++n > 20 && raw < 200) { slow = slow * .94 + raw * .06; if (slow > 24 && dpr > .8 && n > 60) { dpr = Math.max(.8, dpr * .8); n = 0; slow = 0; size(true); } }
+    if (raw < 1000 && ++n > 12) { slow = slow ? slow * .92 + raw * .08 : raw; if (slow > 21 && n > 40) { n = 0; slow = 0; if (s.look && fit < .75 && s.look.q > 0) s.look.q--; else if (s.look ? fit > .5 : dpr > .8) { fit *= .84; if (!s.look) dpr = Math.max(.8, dpr * .8); size(true); } } }
     if (once === true) return;
     if (s.visible && !document.hidden) requestAnimationFrame(tick); else s.running = false;
   }
-  s.go = f => { s.frame = f; size(true); if (window.__cap) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
+  s.go = f => { s.frame = f; size(true); if (window.__cap) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__s = s; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
   return s;
 }
 

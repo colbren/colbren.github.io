@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% if page.url == '/' %}Colbren Fujimoto, robotics and software engineer{% else %}{{ page.title | strip_html }} | Colbren Fujimoto{% endif %}</title>
 <meta name="description" content="{{ desc | strip_html | xml_escape }}">
-<meta name="theme-color" content="{% if page.tone == 'light' %}#f3f3f1{% else %}#000000{% endif %}">
+<meta name="theme-color" content="{% if page.tone == 'light' %}#f4f2f0{% else %}#04050c{% endif %}">
 <link rel="canonical" href="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{% if page.url == '/' %}Colbren Fujimoto{% else %}{{ page.title | strip_html | xml_escape }}{% endif %}">
@@ -20,6 +20,7 @@
 <link rel="preload" href="/assets/fonts/switzer.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script type="module" src="/assets/js/ui.js"></script>
+{% if page.also %}<script type="module" src="/assets/js/{{ page.also }}.js"></script>{% endif %}
 {% if page.scene %}<script type="module" src="/assets/js/{{ page.scene }}.js"></script>{% endif %}
 <noscript><style>.flight{height:auto!important}.pin{position:relative!important;height:auto!important;padding:62vh var(--gut) 60px}.beat{position:static!important;opacity:1!important;visibility:visible!important;margin-top:44px}.hero-pic{display:block!important;bottom:auto!important;height:60vh!important}</style></noscript>
 </head>
@@ -47,14 +48,14 @@
 {{ content }}
 </main>
 <footer class="foot" id="contact" data-tone="dark">
-  <h2 data-lines>Let’s build something.</h2>
+  <h2 data-lines>Contact</h2>
   <p class="mail"><a href="mailto:colbren@berkeley.edu">colbren@berkeley.edu</a></p>
   <div class="cols">
     <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}">{{ w.name }}</a></li>{% endfor %}</ul>
     <ul><li><a href="/projects/">All projects</a></li><li><a href="/experience/">Experience</a></li><li><a href="/research/">Research</a></li><li><a href="/about/">About</a></li><li><a href="/essays/">Essays</a></li></ul>
     <ul><li><a href="/resume.html">Resume</a></li><li><a href="https://www.linkedin.com/in/colbren">LinkedIn</a></li><li><a href="https://github.com/colbren">GitHub</a></li></ul>
   </div>
-  <p class="fine">{{ page.credits }}{% if page.scene and page.scene != 'pano' and page.scene != 'dispatch' %} 3D scenes run live in your browser.{% endif %}</p>
+  <p class="fine">{{ page.credits }}{% if page.scene and page.scene != 'pano' %} 3D scenes run live in your browser.{% endif %}</p>
 </footer>
 </body>
 </html>

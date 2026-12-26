@@ -9,6 +9,7 @@ credits: "The CubeSat on this page is an illustration, not a flight design. Eart
 <section class="flight" data-flight data-tone="dark" style="--len:480vh">
   <div class="pin shade">
     <div class="hero-pic fall" style="view-transition-name:none"><img src="/assets/img/still/cubesat.jpg" alt="" loading="lazy"></div><div class="gl" data-orbit aria-hidden="true"></div>
+    <div class="parts" aria-hidden="true"><i data-part="0">Onboard computer</i><i data-part="1">Radio</i><i data-part="2">Attitude control</i><i data-part="3">Power</i></div>
     <div class="beat wide" data-beat="0,.2"><h1>Colbren <br>Fujimoto</h1><p>I write software for robots, spacecraft and machine vision. MEng in EECS at UC Berkeley, graduating May 2027.</p><p class="act"><a class="btn" href="#projects">See the projects</a><a href="/resume.html">Resume</a></p></div>
     <div class="beat" data-beat=".27,.5"><h2>I’ve written code for satellites</h2><p>Embedded C and C++ for NASA-contracted CubeSats at the Hawaiʻi Space Flight Laboratory, plus the link that carries live telemetry down and commands up.</p><p class="act"><a href="/experience/#hsfl">Satellite software</a></p></div>
     <div class="beat r" data-beat=".56,.76"><h2>I led the software on a Mars rover</h2><p>Twenty developers, one rover, 27th of 116 teams at the 2026 University Rover Challenge.</p><p class="act"><a href="/projects/RoSE.html">Drive the rover</a></p></div>
@@ -23,13 +24,13 @@ credits: "The CubeSat on this page is an illustration, not a flight design. Eart
     <div>{% for w in site.data.work offset:4 limit:2 %}{% include tile.html w=w big=forloop.first %}{% endfor %}</div>
   </div>
 </section>
-<section class="sec" data-tone="light" id="experience">
+<section class="sec tint" data-tone="light" id="experience">
   <h2 data-lines>Experience</h2>
   <ul class="jobs">
-    <li data-rise><a href="/experience/#autolane"><b>Autolane</b><span>Software developer, MEng capstone</span><span>Sept 2026 – now</span></a></li>
-    <li data-rise><a href="/experience/#hsfl"><b>Hawaiʻi Space Flight Laboratory</b><span>Satellite software engineer</span><span>Nov 2024 – Jul 2026</span></a></li>
-    <li data-rise><a href="/experience/#rose"><b>Robotic Space Exploration</b><span>GNC lead software developer, Mars rover</span><span>Nov 2023 – May 2026</span></a></li>
-    <li data-rise><a href="/experience/#uh"><b>University of Hawaiʻi</b><span>AI research assistant</span><span>Jan 2025 – May 2026</span></a></li>
+    <li data-rise><a href="/experience/#autolane"><img class="mark" src="/assets/img/logo/autolane.svg" width="320" height="320" alt="" loading="lazy"><b>Autolane</b><span>Software developer, MEng capstone</span><span>Sept 2026 – now</span></a></li>
+    <li data-rise><a href="/experience/#hsfl"><img class="mark" src="/assets/img/logo/hsfl.webp" width="320" height="320" alt="" loading="lazy"><b>Hawaiʻi Space Flight Laboratory</b><span>Satellite software engineer</span><span>Nov 2024 – Jul 2026</span></a></li>
+    <li data-rise><a href="/experience/#rose"><img class="mark" src="/assets/img/logo/rose-patch.webp" width="320" height="320" alt="" loading="lazy"><b>Robotic Space Exploration</b><span>GNC lead software developer, Mars rover</span><span>Nov 2023 – May 2026</span></a></li>
+    <li data-rise><a href="/experience/#uh"><img class="mark" src="/assets/img/logo/uh.webp" width="320" height="320" alt="" loading="lazy"><b>University of Hawaiʻi</b><span>AI research assistant</span><span>Jan 2025 – May 2026</span></a></li>
   </ul>
 </section>
 <section class="duo" id="essays" data-tone="dark"><a href="/research/"><h2>Two papers, on spacecraft formations and on photo privacy</h2><p>Research</p></a><a href="/essays/"><h2>Essays on learning to build software with other people</h2><p>Essays</p></a></section>

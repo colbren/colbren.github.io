@@ -1,14 +1,14 @@
 // GeoCloak: the photo comes apart in depth. Each region's height is how much it helped the model name the place.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { area } from './lux.js';
 import { stage, scrub, track, beats, texture, lerp, smooth, reduced } from './kit.js';
 const host = document.querySelector('[data-geo]');
 if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 async function boot() {
-  const s = stage(host, { shadows: true, tone: 1 }), r = s.r; r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
+  const s = stage(host, { shadows: 'soft', tone: 1 }), r = s.r; r.toneMapping = THREE.NoToneMapping;
   const [photo, mask] = await Promise.all([texture('/assets/img/geocloak-photo.webp'), texture('/assets/img/geocloak-masks.webp', { srgb: false })]);
-  const sc = new THREE.Scene(), bg = new THREE.Color(0xecebe7); sc.background = bg; const cam = new THREE.PerspectiveCamera(28, 1, .1, 40); s.draw = () => r.render(sc, cam); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 40 : 28; cam.updateProjectionMatrix(); });
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1.6, 3, 4.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 7; key.shadow.bias = -.001; Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 10 }); sc.add(key);
+  const sc = new THREE.Scene(), bg = new THREE.Color(0xecebe7); sc.background = bg; const cam = new THREE.PerspectiveCamera(28, 1, .1, 40); s.compose(sc, cam, { ao: { r: .16, k: .8 }, finish: { map: 'vec3', grain: .008, vig: .1 } }); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 40 : 28; cam.updateProjectionMatrix(); });
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1.6, 3, 4.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.001; Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 10 }); area(key, 3.6); s.areas = [key]; sc.add(key);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .2 })); wall.position.z = -.35; wall.receiveShadow = true; sc.add(wall);
   const G = new THREE.Group(); sc.add(G);
   // order in the atlas (origin bottom-left after flip): 0 courthouse, 1 state flag, 2 US flag, 3 small roof

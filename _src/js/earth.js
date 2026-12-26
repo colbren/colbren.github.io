@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { texture, small } from './kit.js';
+import { boardTex } from './surfaces.js';
 
 // ---------- Earth: day/night, drifting clouds with shadows, sun glint, and a ray-marched atmosphere ----------
 export async function makeEarth({ hi = !small } = {}) {
@@ -31,12 +32,14 @@ export async function makeEarth({ hi = !small } = {}) {
         float lit=smoothstep(-.04,.32,mu)*max(mu,0.)*1.05+smoothstep(-.12,.1,mu)*.02;
         // sunlight reddens as it grazes the edge
         vec3 light=mix(vec3(1.,.42,.16),vec3(1.,.97,.92),smoothstep(-.02,.34,mu))*lit;
-        vec3 d=texture2D(day,vUv).rgb; float l=dot(d,vec3(.3,.6,.1)); d=max(mix(vec3(l),d,1.22),0.); d=pow(d,vec3(1.18))*1.05;
+        vec3 d=texture2D(day,vUv).rgb; float l=dot(d,vec3(.3,.6,.1)); d=max(mix(vec3(l),d,1.06),0.); d=pow(d,vec3(1.3))*1.16;
         float w=1.-smoothstep(.35,.75,texture2D(water,vUv).r); w=max(w,0.);
         float sea=1.-texture2D(water,vUv).r; sea=smoothstep(.25,.6,sea);
         vec3 col=d*light*(1.-.62*sh*(1.-c));
-        vec3 H=normalize(V+sun); float sp=pow(max(dot(N,H),0.),190.)*1.1+pow(max(dot(N,H),0.),28.)*.14;
-        col+=sp*sea*light*vec3(1.,.9,.74)*(1.-c)*1.6;
+        vec3 H=normalize(V+sun); float nh=max(dot(N,H),0.),fr=.06+.94*pow(1.-max(dot(V,H),0.),5.);float wv=.75+.5*texture2D(clouds,vUv*9.).r;float sp=pow(nh,260.*wv)*.62+pow(nh,46.)*.13+pow(nh,12.)*.018;
+        col+=sp*sea*light*vec3(1.,.93,.8)*(1.-c)*(1.+6.*fr);
+        // light scattered back out of the water
+        col+=sea*vec3(.006,.02,.045)*lit*(1.-c);
         float cl=pow(max(dot(CN,sun),0.),.85)*.62+smoothstep(-.12,.1,mu)*.03;
         vec3 ccol=mix(vec3(1.,.5,.25),vec3(1.),smoothstep(-.02,.3,mu))*cl;
         col=mix(col,ccol,smoothstep(.04,.95,c)*.95);
@@ -62,7 +65,7 @@ export async function makeEarth({ hi = !small } = {}) {
           vec2 e=hit(p,sun,.9985);float shade=(e.x>0.&&e.x<1e4)?0.:1.;
           float sd=od(p,sun);vec3 at=exp(-(BR*(acc+sd)+BM*1.1*(acc+sd)*.25));sumR+=at*h*shade;sM+=at*h*shade;}
         float mu=dot(d,sun);float pr=.0597*(1.+mu*mu);float gg=.76;float pm=.1194*((1.-gg*gg)*(1.+mu*mu))/((2.+gg*gg)*pow(1.+gg*gg-2.*gg*mu,1.5));
-        gl_FragColor=vec4((sumR*BR*pr+sM*BM*pm)*4.6,1.);
+        float down=(g.x>0.&&g.x<1e4)?max(0.,dot(-d,normalize(o+d*g.x))):0.;gl_FragColor=vec4((sumR*BR*pr+sM*BM*pm)*4.6*mix(1.,.3,smoothstep(.12,.75,down)),1.);
       }` }));
   air.renderOrder = 2;
   const group = new THREE.Group(); group.add(globe, air);
@@ -109,7 +112,7 @@ function foil() { // crinkled kapton: heightfield of random facets turned into a
   return canvasTex(n, n, g => { const im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = h[y * n + (x + 1) % n] - h[i], dy = h[((y + 1) % n) * n + x] - h[i], l = Math.hypot(dx, dy, 1.1); im.data.set([128 - 127 * dx / l, 128 - 127 * dy / l, 128 + 127 * 1.1 / l, 255], i * 4); } g.putImageData(im, 0, 0); }, { srgb: false, repeat: [1.4, 1.4] });
 }
 
-export function makeCubeSat() {
+export function makeCubeSat({ inside = false } = {}) {
   const G = new THREE.Group(), M = THREE.MeshPhysicalMaterial;
   const alu = new M({ color: 0xc6cad0, metalness: 1, roughness: .32 }), dark = new M({ color: 0x16181b, metalness: .7, roughness: .42 });
   const gold = new M({ color: 0xffa53a, metalness: 1, roughness: .2, normalMap: foil(), normalScale: new THREE.Vector2(.9, .9) });
@@ -117,14 +120,32 @@ export function makeCubeSat() {
   const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, to = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
   const box = (w, h, d, r = .012) => new RoundedBoxGeometry(w, h, d, 3, r);
   // Bus: 1 x 3 x 1 units, foil core inside an anodised frame
-  add(box(.93, 2.94, .93, .02), gold);
+  const door = new THREE.Group(), stack = new THREE.Group(), mods = [];
+  if (!inside) add(box(.93, 2.94, .93, .02), gold); else { // hollow bus: foil walls, a hatch on the front and the avionics stack behind it
+    add(box(.03, 2.94, .93, .01), gold, -.45); add(box(.03, 2.94, .93, .01), gold, .45); add(box(.93, 2.94, .03, .01), gold, 0, 0, -.45); add(box(.93, 1, .9, .02), gold, 0, .98, 0); add(box(.93, .04, .93, .01), gold, 0, -1.45, 0);
+    door.position.set(-.4, -.5, .475); G.add(door); add(box(.8, 1.86, .02, .006), new M({ color: 0x8d9298, metalness: 1, roughness: .5 }), .4, 0, -.012, 0, 0, 0, door); for (const y of [-.7, 0, .7]) add(new THREE.CylinderGeometry(.022, .022, .16, 20), alu, 0, y, 0, 0, 0, 0, door);
+    G.add(stack); const ic = new M({ color: 0x0f1012, roughness: .4, clearcoat: .35 }), tin = new M({ color: 0xbfc4ca, metalness: 1, roughness: .3 }), pin = new M({ color: 0xd9b25c, metalness: 1, roughness: .3 }), wire = c => new M({ color: c, roughness: .5 });
+    const board = (cs, sd, to, y = 0) => { const t = boardTex(cs, sd), m = new M({ map: t.map, bumpMap: t.bump, bumpScale: 1.5, metalnessMap: t.metal, metalness: 1, roughness: .42, clearcoat: .7, clearcoatRoughness: .2 }), e = new M({ color: cs[0], roughness: .6 }); const g = new THREE.Mesh(new THREE.BoxGeometry(.76, .022, .76), [e, e, m, m, e, e]); g.position.y = y; to.add(g); add(box(.44, .07, .07, .004), ic, .05, y + .045, -.335, 0, 0, 0, to); for (let i = 0; i < 26; i++) for (const s of [0, 1]) add(new THREE.BoxGeometry(.007, .05, .007), pin, -.155 + i * .0165, y + .1, -.35 + s * .03, 0, 0, 0, to); for (const x of [-.34, .34]) for (const z of [-.34, .34]) add(new THREE.CylinderGeometry(.02, .02, .05, 6), pin, x, y + .035, z, 0, 0, 0, to); };
+    const chip = (to, x, y, z, w, d, h = .028, m = ic) => { add(box(w, h, d, .003), m, x, y + h / 2, z, 0, 0, 0, to); if (m === ic) for (const s of [-1, 1]) for (let i = 0; i < d / .02 - 1; i++) add(new THREE.BoxGeometry(.022, .006, .007), tin, x + s * (w / 2 + .008), y + .005, z - d / 2 + .02 + i * .02, 0, 0, 0, to); }, scatter = (to, y, sd) => { let q = sd; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) add(new THREE.BoxGeometry(.022, .01, .013), R() < .5 ? wire(0xa9835a) : ic, (R() - .5) * .66, y + .005, (R() - .42) * .6, 0, R() < .5 ? 0 : 1.571, 0, to); };
+    const green = ['#0b3d24', '#072c19', '#126038'], blk = ['#101317', '#090b0d', '#23282f'], mod = () => { const g = new THREE.Group(); stack.add(g); mods.push(g); return g; };
+    // onboard computer
+    { const g = mod(); board(green, 7, g); chip(g, -.1, .011, .06, .2, .2, .03, tin); chip(g, .17, .011, .1, .1, .16); chip(g, .17, .011, -.12, .1, .13); chip(g, -.24, .011, .2, .07, .09); scatter(g, .011, 31); add(box(.09, .035, .12, .004), tin, -.3, .03, -.08, 0, 0, 0, g); }
+    // radio: two shielded cans and coax out
+    { const g = mod(); board(blk, 11, g); add(box(.34, .085, .4, .008), tin, -.14, .055, .1, 0, 0, 0, g); add(box(.2, .065, .24, .008), tin, .2, .045, .14, 0, 0, 0, g); for (const z of [-.1, 0]) { const c = add(new THREE.CylinderGeometry(.026, .026, .1, 24), pin, .36, .045, z, 0, 0, 1.5708, g); c.castShadow = false; add(new THREE.CylinderGeometry(.034, .034, .03, 6), pin, .38, .045, z, 0, 0, 1.5708, g); } scatter(g, .011, 77); }
+    // attitude control: three reaction wheels at right angles, with torque rods
+    { const g = mod(); board(green, 19, g, -.14); const hub = (x, y, z, rx, rz) => { const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.set(rx, 0, rz); g.add(w); add(new THREE.CylinderGeometry(.135, .135, .1, 56), new M({ color: 0x24272c, metalness: .8, roughness: .38 }), 0, 0, 0, 0, 0, 0, w); add(new THREE.CylinderGeometry(.118, .118, .012, 56), alu, 0, .054, 0, 0, 0, 0, w); add(new THREE.TorusGeometry(.118, .007, 10, 56), pin, 0, .058, 0, 1.5708, 0, 0, w); add(new THREE.CylinderGeometry(.03, .03, .02, 24), tin, 0, .066, 0, 0, 0, 0, w); for (let i = 0; i < 6; i++) { const a = i * 1.0472; add(new THREE.CylinderGeometry(.013, .013, .016, 6), dark, Math.cos(a) * .078, .062, Math.sin(a) * .078, 0, 0, 0, w); } }; hub(-.2, -.06, .17, 0, 0); hub(.16, .02, .27, 1.5708, 0); hub(.3, .02, -.05, 0, -1.5708); const cu = new M({ color: 0xb7622d, metalness: 1, roughness: .34 }); add(new THREE.CylinderGeometry(.026, .026, .6, 28), cu, -.02, -.07, -.18, 0, 0, 1.5708, g); for (const x of [-.3, .27]) add(box(.03, .08, .08, .004), dark, x, -.07, -.18, 0, 0, 0, g); }
+    // power: four cells in a tray over the charge board
+    { const g = mod(); board(blk, 23, g, -.16); const wrap = new M({ color: 0x2b6cb0, roughness: .32, clearcoat: .6 }); for (let i = 0; i < 4; i++) { const z = -.24 + i * .165; add(new THREE.CylinderGeometry(.078, .078, .6, 40), wrap, 0, -.04, z, 0, 0, 1.5708, g); for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(.079, .079, .03, 40), tin, s * .305, -.04, z, 0, 0, 1.5708, g); add(new THREE.CylinderGeometry(.03, .03, .012, 24), tin, s * .325, -.04, z, 0, 0, 1.5708, g); } } for (const x of [-.22, .22]) add(box(.05, .15, .7, .01), dark, x, -.075, 0, 0, 0, 0, g); add(box(.62, .012, .05, .004), wire(0xc9962b), 0, .045, .006, 0, 0, 0, g); }
+    // rods that hold the stack together
+    for (const x of [-.34, .34]) for (const z of [-.34, .34]) { const o = add(new THREE.CylinderGeometry(.009, .009, 1, 10), alu, x, 0, z, 0, 0, 0, stack); o.userData.rod = 1; }
+  }
   for (const x of [-1, 1]) for (const z of [-1, 1]) add(box(.085, 3.06, .085), alu, x * .468, 0, z * .468);
   for (const y of [-1.49, -.5, .5, 1.49]) for (const [x, z, w, d] of [[0, .474, .86, .05], [0, -.474, .86, .05], [.474, 0, .05, .86], [-.474, 0, .05, .86]]) add(box(w, .07, d), alu, x, y, z);
   const bolt = new THREE.CylinderGeometry(.013, .013, .012, 12); const bolts = new THREE.InstancedMesh(bolt, dark, 64); let k = 0; const mm = new THREE.Matrix4(), e = new THREE.Euler();
   for (const y of [-1.42, -.57, -.43, .43, .57, 1.42]) for (const s of [-1, 1]) for (const f of [0, 1, 2, 3]) { if (k >= 64) break; const a = f * Math.PI / 2; mm.makeRotationFromEuler(e.set(Math.PI / 2, 0, 0)); const p = new THREE.Vector3(s * .468, y, .515).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); const r = new THREE.Matrix4().makeRotationY(a); mm.premultiply(r); mm.setPosition(p); bolts.setMatrixAt(k++, mm); } bolts.count = k; G.add(bolts);
   // Body-mounted cells on the +z side
   const bc = cells(2, 5), solar = c => new M({ map: c.map, roughnessMap: c.rm, metalnessMap: c.rm, roughness: 1, metalness: 1, clearcoat: .55, clearcoatRoughness: .16, iridescence: .3, iridescenceIOR: 1.6 });
-  add(box(.8, 1.86, .025, .006), solar(bc), 0, -.5, .49);
+  inside ? add(box(.8, 1.86, .025, .006), solar(bc), .4, 0, .015, 0, 0, 0, door) : add(box(.8, 1.86, .025, .006), solar(bc), 0, -.5, .49);
   // Payload telescope looking out of the +z upper unit
   add(box(.8, .84, .03, .01), dark, 0, 1, .485);
   add(new THREE.CylinderGeometry(.31, .31, .16, 64, 1, true), alu, 0, 1, .55, Math.PI / 2); add(new THREE.TorusGeometry(.31, .02, 16, 72), alu, 0, 1, .63);
@@ -149,7 +170,9 @@ export function makeCubeSat() {
   for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.position.y = -1.52; g.rotation.y = i * Math.PI / 2 + Math.PI / 4; G.add(g); const a = add(new THREE.CylinderGeometry(.03, .03, 1.7, 10, 1, true, 0, 2.2), tape, .72, -.34, 0, 0, 0, 1.12, g); a.scale.z = .5; }
   add(box(.96, .06, .96, .02), alu, 0, 1.5, 0); add(box(.96, .06, .96, .02), alu, 0, -1.5, 0); add(new THREE.CylinderGeometry(.2, .22, .05, 48), black, 0, 1.55, 0);
   const deploy = t => { for (const w of wings) w.g.rotation.y = w.i === 0 ? w.s * (1 - t) * Math.PI * .5 : -w.s * (1 - t) * Math.PI * (w.i % 2 ? 1 : -1) * .98; };
-  deploy(1); return { group: G, deploy };
+  // t = 0 shut, 1 with the hatch swung and the stack drawn out and spread
+  const open = t => { if (!inside) return; const e = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, a = e(t / .5), b = e((t - .28) / .72); door.rotation.y = -a * 2.05; stack.visible = t > .001; stack.position.set(0, -.5 + b * .12, b * 1.15); mods.forEach((m, i) => { m.position.y = (1.5 - i) * (.4 + .3 * b); }); stack.children.forEach(o => { if (o.userData.rod) o.scale.y = 1.5 + 1.05 * b; }); };
+  open(0); deploy(1); return { group: G, deploy, open, mods };
 }
 
 // Lighting environment in orbit: black sky, blue Earthlight from below, a small hot sun for reflections.

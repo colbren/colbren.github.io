@@ -4,23 +4,24 @@ type: project
 order: 6
 work: geocloak
 scene: geo
-tone: light
+tone: dark
 title: GeoCloak
 date: 2025-05-16
 when: Jan 2025 – 2026
 summary: Finds the clues that let AI models work out where a photo was taken, then edits them out.
 sections: [{ id: see, name: The clues }, { id: how, name: How it works }, { id: spec, name: Paper }]
 links: [{ name: Paper on arXiv, url: "https://arxiv.org/abs/2611.26987" }]
+credits: "The peg map is an illustration of the idea, not measured output."
 ---
-<section class="flight" data-flight id="see" data-tone="light" style="--len:640vh;background:#ecebe7"><div class="pin">
+<section class="flight" data-flight id="see" data-tone="dark" style="--len:760vh"><div class="pin shade">
   <div class="hero-pic"><img src="/assets/img/still/geocloak-h.jpg" alt=""></div><div class="gl" data-geo aria-hidden="true"></div>
   <div class="tag" data-tag="maine"><span>Maine state flag, the strongest clue</span></div><div class="tag" data-tag="court"><span>Courthouse</span></div><div class="tag" data-tag="us"><span>US flag, almost no help</span></div>
-  <div class="beat" data-beat="0,.16"><h1>GeoCloak</h1><p>An AI model looked at this photo and named the building: Oxford County Courthouse in Paris, Maine. How did it know?</p></div>
-  <div class="beat" data-beat=".2,.46"><h2>Take the picture apart</h2><p>SAM 2 cuts the photo into pieces. Hide a piece, ask again, and see how much the answer changes.</p></div>
-  <div class="beat" data-beat=".51,.74"><h2>The small flag gave it away</h2><p>The taller a piece stands, the more it helped the model.</p></div>
-  <div class="beat" data-beat=".8,1"><h2>Edit out only what matters</h2><p>Remove the strongest clues and leave the rest of the photo alone.</p></div>
-</div></section>
-<section class="sec" data-tone="light"><p class="say" data-rise>People share photos without a location all the time. A model that can reason about flags, signs and rooflines can often work it out anyway.</p></section>
+  <div class="beat" data-beat="0,.13"><h1>GeoCloak</h1><p>What in a photo tells AI where you are, and how do you take it out?</p></div>
+  <div class="beat" data-beat=".18,.36"><h2>One photo was enough</h2><p>An AI model looked at this picture and named the building: Oxford County Courthouse in Paris, Maine.</p></div>
+  <div class="beat" data-beat=".41,.56"><h2>Take the picture apart</h2><p>SAM 2 cuts the photo into pieces. Hide a piece, ask again, and see how much the answer changes.</p></div>
+  <div class="beat" data-beat=".61,.76"><h2>The small flag gave it away</h2><p>The taller a piece stands, the more it helped the model.</p></div>
+  <div class="beat" data-beat=".84,1"><h2>Edit out only what matters</h2><p>Hide the strongest clues, leave the rest of the photo alone, and the model is left guessing.</p></div>
+</div></section><section class="sec" data-tone="light"><p class="say" data-rise>People share photos without a location all the time. A model that can reason about flags, signs and rooflines can often work it out anyway.</p></section>
 <section class="sec" id="how" data-tone="light" style="padding-top:0"><h2 data-lines>Measure, then edit</h2><div class="steps three">
   <div data-rise><h3>Split</h3><p>SAM 2 separates the image into regions, and DINO describes each one.</p></div>
   <div data-rise style="--n:1"><h3>Score</h3><p>PixelSHAP hides regions in different combinations and measures how much each one moves the model’s answer.</p></div>

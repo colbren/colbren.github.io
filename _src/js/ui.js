@@ -15,8 +15,8 @@ const toggle = v => { if (!sheet) return; document.documentElement.classList.tog
 if (sheet) { toggle(false); sheet.addEventListener('click', () => toggle(!document.documentElement.classList.contains('sheet'))); $$('.phone a').forEach(a => a.addEventListener('click', () => toggle(false))); }
 
 // The bar takes its colour from whatever is under it, and steps aside on the way down
-const tones = $$('[data-tone]'), sub = $('.local'); let y0 = scrollY;
-const paint = () => { const y = scrollY; let t = document.body.dataset.tone || 'dark'; for (const e of tones) { const b = e.getBoundingClientRect(); if (b.top <= 34 && b.bottom > 34) t = e.dataset.tone; } bar.dataset.on = t; if (Math.abs(y - y0) > 6) { bar.classList.toggle('away', y > y0 && y > innerHeight * .5 && !menu?.classList.contains('open')); y0 = y; } bar.classList.toggle('solid', y > innerHeight * .8);
+const tones = $$('[data-tone]'), sub = $('.local'); let y0 = scrollY; const flat = !$('[data-flight], .pano');
+const paint = () => { const y = scrollY; let t = document.body.dataset.tone || 'dark'; for (const e of tones) { const b = e.getBoundingClientRect(); if (b.top <= 34 && b.bottom > 34) t = e.dataset.tone; } bar.dataset.on = t; if (Math.abs(y - y0) > 6) { bar.classList.toggle('away', y > y0 && y > innerHeight * (flat ? .15 : .5) && !menu?.classList.contains('open')); y0 = y; } bar.classList.toggle('solid', y > (flat ? 24 : innerHeight * .8));
   if (sub) { const f = $('[data-flight]'), end = f ? f.offsetTop + f.offsetHeight - innerHeight * 1.02 : 0; sub.classList.toggle('show', y > innerHeight * .35); sub.dataset.on = t; let cur = null; for (const s of secs) if (s.el.getBoundingClientRect().top < innerHeight * .45) cur = s; secs.forEach(s => s.a.toggleAttribute('aria-current', s === cur)); } };
 const secs = sub ? $$('a[href^="#"]', sub).map(a => ({ a, el: $(a.getAttribute('href')) })).filter(s => s.el) : [];
 let q = false; addEventListener('scroll', () => { if (!q) { q = true; requestAnimationFrame(() => { q = false; paint(); }); } }, { passive: true }); addEventListener('resize', paint); if (bar) paint();
@@ -35,3 +35,6 @@ let hit = null; document.addEventListener('click', e => { hit = e.target.closest
 addEventListener('pageswap', e => { if (e.viewTransition && hit) { const m = $('.pic', hit); if (m) m.style.viewTransitionName = 'hero'; $('.hero-pic')?.style.setProperty('view-transition-name', 'none'); } });
 addEventListener('pageshow', e => { if (e.persisted) $$('.pic').forEach(p => p.style.viewTransitionName = ''); });
 $('[data-print]')?.addEventListener('click', () => print());
+
+// Project tags as a filter: everything else fades back
+const sift = $$('[data-sift]'); sift.forEach(b => b.addEventListener('click', () => { const g = b.dataset.sift; sift.forEach(o => o.setAttribute('aria-pressed', o === b)); $$('.tile[data-tags]').forEach(t => t.classList.toggle('off', !!g && !t.dataset.tags.split('|').includes(g))); }));

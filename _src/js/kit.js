@@ -73,7 +73,7 @@ export function stage(host, { bloom = null, alpha = false, shadows = false, maxD
     if (once === true) return;
     if (s.visible && !document.hidden) requestAnimationFrame(tick); else s.running = false;
   }
-  s.go = f => { s.frame = f; size(true); if (window.__cap) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__s = s; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
+  s.go = f => { s.frame = f; size(true); if (window.__cap && !host.closest('.pano')) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__s = s; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
   return s;
 }
 

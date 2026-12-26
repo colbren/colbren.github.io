@@ -3,28 +3,37 @@ layout: project
 type: project
 order: 1
 work: worldwalk
-scene: pano
+scene: walk
+also: pano
 tone: dark
 title: WorldWalk
 date: 2026-12-10
 when: Nov – Dec 2026
 summary: Street panoramas from different cities, joined where they look alike, so you can travel by turning around.
-sections: [{ id: try, name: Viewer }, { id: how, name: How it works }, { id: joins, name: The joins }, { id: spec, name: Details }]
+sections: [{ id: see, name: Intro }, { id: try, name: Viewer }, { id: how, name: How it works }, { id: joins, name: The joins }, { id: spec, name: Details }]
 links: [{ name: Open the full app, url: "https://worldwalk-4dp.pages.dev" }]
-credits: "Panoramas by stephenaquino, massyucream, toyofujita, mapconcierge and AsPJT, from Mapillary, CC BY-SA 4.0."
+credits: "Panoramas by stephenaquino, massyucream, toyofujita, mapconcierge and AsPJT, from Mapillary, CC BY-SA 4.0. The small spheres in the intro repeat these five photos."
 ---
-<section class="pano" id="try" data-pano data-tone="dark" aria-label="Panorama viewer. Drag or use the left and right arrow keys to turn.">
-  <div class="hero-pic"><img src="/assets/img/still/worldwalk-h.jpg" alt=""></div>
+<section class="flight" data-flight id="see" data-tone="dark" style="--len:1000vh"><div class="pin shade">
+<div class="hero-pic"><img src="/assets/img/still/worldwalk-h.jpg" alt=""></div><div class="gl" data-walk aria-hidden="true"></div>
+<div class="parts" aria-hidden="true"><i data-name><span>San Francisco</span></i><i data-name><span>Tokyo</span></i><i data-name><span>Osaka</span></i><i data-name><span>Seoul</span></i><i data-name><span>Kyoto</span></i></div>
+<div class="beat" data-beat="0,.12"><h1>WorldWalk</h1><p>Turn around on a street in San Francisco and end up in Kyoto.</p></div>
+<div class="beat" data-beat=".17,.36"><h2>1,836 streets</h2><p>Each sphere is one 360° street photo. Pick two cities, and WorldWalk finds the chain of photos that connects them.</p></div>
+<div class="beat" data-beat=".45,.6"><h2>Cut where they look alike</h2><p>It lines up the two streets, then cuts along the path where they differ least.</p></div>
+<div class="beat" data-beat=".63,.72"><h2>Five cities, one street</h2></div>
+<div class="beat" data-beat=".76,.86"><h2>Step inside</h2></div>
+<div class="pano" data-pano style="display:none" aria-label="Panorama viewer. Drag or use the left and right arrow keys to turn.">
   <div class="pano-gl"></div>
   <div class="pano-ui">
     <div class="top">
-      <div><h1>WorldWalk</h1><p>Drag to turn around. Keep going and you’ll walk out of San Francisco and end up in Kyoto.</p></div>
+      <div><h2 class="title">Now you try</h2><p>Drag to turn around. Keep going and you’ll walk out of San Francisco and end up in Kyoto.</p></div>
       <div><div class="city" data-city aria-live="polite">San Francisco</div><div class="ctl"><button type="button" data-seams aria-pressed="false">Show the seams</button><button type="button" data-play>Pause</button></div></div>
     </div>
     <div class="ribbon" data-ribbon><img src="/assets/pano/ribbon.webp" alt="The whole trip unrolled into one strip" draggable="false"><div class="marks" data-marks></div><i data-head></i></div>
     <p class="credit">Photo by <span data-by>stephenaquino</span> on Mapillary, CC BY-SA</p>
   </div>
-</section>
+</div>
+</div><i class="stop" id="try"></i></section>
 <section class="sec" data-tone="dark">
   <p class="say" data-rise>Street View lets you step between places that are next to each other. WorldWalk connects places that look like each other.</p>
   <p class="say" data-rise>You pick two cities. It finds the chain of real streets that gets you there.</p>

@@ -20,7 +20,7 @@
 <link rel="preload" href="/assets/fonts/switzer.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script type="module" src="/assets/js/ui.js"></script>
-{% if page.also %}<script type="module" src="/assets/js/{{ page.also }}.js"></script>{% endif %}
+{% assign also = page.also | split: ' ' %}{% for a in also %}<script type="module" src="/assets/js/{{ a }}.js"></script>{% endfor %}
 {% if page.scene %}<script type="module" src="/assets/js/{{ page.scene }}.js"></script>{% endif %}
 <noscript><style>.flight{height:auto!important}.pin{position:relative!important;height:auto!important;padding:62vh var(--gut) 60px}.beat{position:static!important;opacity:1!important;visibility:visible!important;margin-top:44px}.hero-pic{display:block!important;bottom:auto!important;height:60vh!important}</style></noscript>
 </head>
@@ -40,10 +40,10 @@
   <button type="button" class="burger" data-sheet aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
 </header>
 <div class="menu" id="menu">
-  <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}" data-morph{% if page.url == w.url %} aria-current="page"{% endif %}><span class="pic"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy"></span><b>{{ w.name }}</b></a></li>{% endfor %}</ul>
+  <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}" data-morph{% if page.url == w.url %} aria-current="page"{% endif %}><span class="pic"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy"></span><b>{{ w.name }}</b><small>{{ w.tags | join: ', ' }}</small></a></li>{% endfor %}</ul>
   <p><a href="/projects/">All projects</a></p>
 </div>
-<div class="phone"><ul>{% for w in site.data.work %}<li><a href="{{ w.url }}"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy">{{ w.name }}</a></li>{% endfor %}</ul><p><a href="/projects/">All projects</a><a href="/experience/">Experience</a><a href="/research/">Research</a><a href="/about/">About</a><a href="/resume.html">Resume</a><a href="mailto:colbren@berkeley.edu">Email me</a></p></div>
+<div class="phone"><ul>{% for w in site.data.work %}<li><a href="{{ w.url }}"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy"><span>{{ w.name }}<small>{{ w.tags | join: ', ' }}</small></span></a></li>{% endfor %}</ul><p><a href="/projects/">All projects</a><a href="/experience/">Experience</a><a href="/research/">Research</a><a href="/about/">About</a><a href="/resume.html">Resume</a><a href="mailto:colbren@berkeley.edu">Email me</a></p></div>
 <main id="main">
 {{ content }}
 </main>

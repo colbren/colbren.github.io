@@ -40,7 +40,7 @@ async function boot(host) {
   const sc = new THREE.Scene(), cam = new THREE.Camera(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; sc.add(q);
   s.draw = () => s.r.render(sc, cam);
 
-  const start = +(host.dataset.start || 58); let tr = start, vel = 0, pitch = 0, tp = 0, auto = !reduced, drag = null, idle = 0, dim = 0, city = -1, jump = null, showT = 0, zoom = 1, tz = 1;
+  const start = +(host.dataset.start || 58); let held = false, tr = start, vel = 0, pitch = 0, tp = 0, auto = !reduced, drag = null, idle = 0, dim = 0, city = -1, jump = null, showT = 0, zoom = 1, tz = 1;
   const city$ = ui('[data-city]'), by$ = ui('[data-by]'), head = ui('[data-head]'), rib = ui('[data-ribbon]'), play = ui('[data-play]'), seamB = ui('[data-seams]'), marks = ui('[data-marks]');
   const at = x => { let k = 0; while (k < N - 1 && x > route.seams[k]) k++; return k; };
   const pct = x => (x - T0) / (T1 - T0) * 100;
@@ -61,7 +61,7 @@ async function boot(host) {
   s.onSize.push((w, h) => { u.asp.value = w / h; });
   await Promise.all([load(at(start)), load(at(start) + 1)]); setTimeout(() => { for (let i = 0; i < N; i++) load(i); }, 1200);
   s.go(dt => {
-    idle += dt;
+    idle += dt; if (held) { vel = 0; idle = 0; dim = 1; }
     if (jump) { jump.t += dt / 1.1; const t = jump.t; if (t >= .5 && !jump.moved) { const k = at(jump.to); if (tex[k]) { tr = jump.to; jump.moved = 1; } else jump.t = .5; } if (t >= 1) jump = null; }
     else if (!drag) { const want = auto && idle > .6 ? 9 : 0; vel += (want - vel) * (1 - Math.exp(-dt * (Math.abs(vel) > 14 ? 2.6 : 1.5))); tr += vel * dt; if (tr > T1 - 8 && auto) go(start); }
     if (tr < T0) { tr += (T0 - tr) * .15; vel *= .8; } if (tr > T1) { tr += (T1 - tr) * .15; vel *= .8; }
@@ -79,5 +79,5 @@ async function boot(host) {
     if (k !== city) { city = k; if (city$) { city$.classList.remove('in'); void city$.offsetWidth; city$.textContent = route.cities[k]; city$.classList.add('in'); } if (by$) by$.textContent = route.by[k]; marks && [...marks.children].forEach((b, n) => b.toggleAttribute('aria-current', n === k)); }
     if (head) head.style.left = clamp(pct(tr), 0, 100) + '%';
   });
-  host.__pano = { get tr() { return tr; }, set tr(v) { tr = v; vel = 0; idle = -9; }, setAuto, seam: v => { showT = v; } };
+  host.__pano = { get tr() { return tr; }, set tr(v) { tr = v; vel = 0; idle = -9; }, set hold(v) { held = v; }, reset() { tr = start; vel = pitch = tp = 0; jump = null; dim = 1; }, setAuto, seam: v => { showT = v; } };
 }

@@ -1,12 +1,14 @@
 ---
 title: Projects
 layout: site
+tone: dark
 description: Projects by Colbren Fujimoto in robotics, spacecraft software, computer vision and the web.
 ---
-<section class="list" style="--bg:#a5dcd8">
-  <h1>Projects</h1>
-  <ul>
-  {% assign items = site.pages | where: "type", "project" | sort: "order" %}
-  {% for p in items %}<li style="--c:{{ p.bg | default: '#0b2230' }}"><a href="{{ p.url }}"><h2>{{ p.short | default: p.title }}</h2><p>{{ p.summary }}</p><span>{{ p.when }}</span></a></li>
-  {% endfor %}</ul>
-</section>
+<header class="head" data-tone="dark"><h1 data-lines>Projects</h1></header>
+<section class="wall" data-tone="dark" style="padding-top:0"><div class="tiles">
+  <div>{% for w in site.data.work limit:2 %}{% include tile.html w=w big=forloop.first %}{% endfor %}</div>
+  <div>{% for w in site.data.work offset:2 limit:2 %}{% include tile.html w=w big=forloop.last %}{% endfor %}</div>
+  <div>{% for w in site.data.work offset:4 limit:2 %}{% include tile.html w=w big=forloop.first %}{% endfor %}</div>
+</div></section>
+{% assign items = site.pages | where: "type", "project" | sort: "order" %}
+<section class="sec" data-tone="light"><h2 class="mid" style="margin-bottom:34px">One more</h2><ul class="jobs">{% for p in items %}{% unless p.work %}<li><a href="{{ p.url }}"><b>{{ p.title }}</b><span>A campus photo guessing game, built by a team in Next.js</span><span>{{ p.when }}</span></a></li>{% endunless %}{% endfor %}</ul></section>

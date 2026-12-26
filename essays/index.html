@@ -3,11 +3,8 @@ title: Essays
 layout: site
 description: Essays by Colbren Fujimoto on software engineering.
 ---
-<section class="list" style="--bg:#f4dc97">
-  <h1>Essays</h1>
-  <p class="lead">Written while learning software engineering at UH Mānoa.</p>
-  <ul>
-  {% assign items = site.pages | where: "type", "essay" | sort: "date" | reverse %}
-  {% for p in items %}<li style="--c:#0b2230"><a href="{{ p.url }}"><h2>{{ p.title }}</h2><p>{{ p.content | markdownify | strip_html | truncatewords: 24 }}</p><span>{{ p.date | date: "%b %Y" }}</span></a></li>
-  {% endfor %}</ul>
+<section class="listing">
+  <h1>Essays</h1><p class="lede">Written while learning software engineering at the University of Hawaiʻi.</p>
+  <ul>{% assign items = site.pages | where: "type", "essay" | sort: "date" | reverse %}{% for p in items %}
+  <li><a href="{{ p.url }}"><h2>{{ p.title }}</h2><p>{% assign bits = p.content | markdownify | split: '<p' %}{{ bits[1] | prepend: '<p' | strip_html | truncatewords: 22 }}</p><span>{{ p.date | date: "%b %Y" }}</span></a></li>{% endfor %}</ul>
 </section>

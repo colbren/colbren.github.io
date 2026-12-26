@@ -2,142 +2,34 @@
 title: Home
 layout: site
 body: home
+tone: dark
+scene: home
+credits: "The CubeSat on this page is an illustration, not a flight design. Earth textures by Solar System Scope, CC BY 4.0, from NASA imagery. WorldWalk street imagery by Mapillary contributors, CC BY-SA."
 ---
-<section class="hero">
-  <div class="chart" data-chart="/assets/data/oahu.bin" aria-hidden="true"><canvas class="chart-gl"></canvas><canvas class="chart-over"></canvas></div>
-  <div class="hello">
-    <h1>Colbren <br>Fujimoto</h1>
-    <p class="lede">I write software that works out where things are: rovers, satellites, robot arms.</p>
-    <p class="now">MEng in EECS at UC Berkeley, graduating May 2027. Open to software engineering roles.</p>
-    <p class="act"><a class="btn" href="/resume.html">Resume</a><a class="btn line" href="#projects">See the work</a></p>
-  </div>
-  <p class="how"><b><span class="mouse">Move your cursor over Oʻahu.</span><span class="touch">Something is flying over Oʻahu.</span></b> Each magenta dot is a guess at where it is, judged only by the height of the ground below it. The guesses that fit survive.</p>
-</section>
-
-<section class="exp" id="experience">
-  <h2>Experience</h2>
-  <div class="axis" aria-hidden="true"><span style="--a:0">2023</span><span style="--a:.122">2024</span><span style="--a:.415">2025</span><span style="--a:.707">2026</span></div>
-  <ol>
-    <li style="--from:.902;--to:1" class="on">
-      <div class="who"><h3>Autolane</h3><p>Software developer, MEng capstone</p><p class="when">Sept 2026 – now</p></div>
-      <div class="did"><p>Autonomous delivery. I built a discrete-event simulator that replays real deliveries, so the team can test a new dispatch policy before a customer ever sees it.</p><p>I also designed the perception and navigation stack for a curb-to-door delivery robot.</p><p class="kit">Python, pandas, ROS2, Nav2, YOLO, lidar</p></div>
-    </li>
-    <li style="--from:.366;--to:.878">
-      <div class="who"><h3>Hawaiʻi Space Flight Laboratory</h3><p>Satellite software engineer</p><p class="when">Nov 2024 – Jul 2026</p></div>
-      <div class="did"><p>Embedded C/C++ and hardware test programs for NASA-contracted CubeSats: power, attitude control, radio and onboard computers.</p><p>I built the middleware between mission control (YAMCS) and the radios, streaming live telemetry down and commands up.</p><p class="kit">C, C++, UART, I2C, CAN, CCSDS, GNU Radio, SatNOGS</p></div>
-    </li>
-    <li style="--from:.073;--to:.829">
-      <div class="who"><h3>Robotic Space Exploration</h3><p>GNC lead software developer, Mars rover team</p><p class="when">Nov 2023 – May 2026</p></div>
-      <div class="did"><p>Led 20 developers building navigation, perception and operator software for a rover that placed <b>27th of 116</b> at the 2026 University Rover Challenge.</p><p>Exploration coverage rose by more than 40% with our ROS2 stack for mapping, planning and obstacle avoidance.</p><p class="kit">ROS2, Nav2, SLAM, RTK-GNSS, YOLO, ZED 2i</p></div>
-    </li>
-    <li style="--from:.415;--to:.829">
-      <div class="who"><h3>University of Hawaiʻi at Mānoa</h3><p>AI research assistant</p><p class="when">Jan 2025 – May 2026</p></div>
-      <div class="did"><p>Measured which words and which parts of a photo let AI models guess where it was taken, then edited those clues out. The work became part of GeoCloak.</p><p class="kit">PyTorch, SAM 2, DINO, TokenSHAP, PixelSHAP</p></div>
-    </li>
-  </ol>
-</section>
-
-<section class="work" id="projects" aria-label="Projects">
-  <div class="intro"><h2>Six projects, from 2,000 kilometers down to one pixel</h2><p>Each one is about finding where something is. Except the last, which hides it.</p></div>
-  <div class="stage" data-stage>
-    <div class="view">
-
-      <article class="scene ww" id="worldwalk" data-m="2000000" data-name="WorldWalk" data-size="2,000 km" data-focus=".86,.24">
-        <div class="pano" data-pano tabindex="0" role="slider" aria-label="Turn the panorama" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="film"></div></div>
-        <p class="city" data-city aria-hidden="true">Paris</p>
-        <div class="copy">
-          <h3>WorldWalk</h3>
-          <p>Turn around and end up in another city. WorldWalk joins street panoramas from places that happen to look alike, so one slow spin carries you from Paris to Istanbul.</p>
-          <p>I wrote the first working version. A team of five grew it to <b>1,836 panoramas in 54 cities</b>, in the browser and in VR.</p>
-          <p class="kit">PyTorch, DINOv2, FastAPI, WebGL</p>
-          <p class="go"><a href="https://worldwalk-4dp.pages.dev">Take a trip</a><a href="/projects/WorldWalk.html">How it works</a></p>
-        </div>
-      </article>
-
-      <article class="scene sat" id="satellites" data-m="500000" data-name="Satellites" data-size="500 km" data-focus=".14,.77">
-        <div class="copy">
-          <h3>Ground station scheduler</h3>
-          <p>A satellite in low orbit is only in view for a few minutes at a time. This full-stack app predicts every pass, books a ground station and radio for it, and shows live telemetry while it’s overhead.</p>
-          <p class="kit">React, Django REST Framework, SQLite</p>
-          <p class="go"><a href="/projects/GroundStation.html">How it works</a></p>
-        </div>
-        <figure class="sky"><canvas data-sky aria-label="Sky plot of a simulated satellite pass over Honolulu"></canvas><figcaption data-passinfo></figcaption></figure>
-        <div class="gantt"><canvas data-gantt aria-label="Simulated 12 hour pass schedule for one antenna"></canvas><p>Seven simulated satellites, one antenna in Honolulu, 12 hours. Magenta passes are booked; outlined ones lost the conflict. Pick any pass to fly it.</p></div>
-      </article>
-
-      <article class="scene rover" id="rover" data-m="1" data-name="Mars rover" data-size="3 m" data-focus=".9,.79">
-        <img src="/assets/img/rover.webp" width="1280" height="1280" alt="The team’s rover with magenta wheels in the Utah desert" loading="lazy">
-        <div class="copy">
-          <h3>Mars rover</h3>
-          <p>A normal satellite fix is off by about 3 meters, which is longer than the rover. Fusing RTK-GNSS, inertial and wheel data brought ours down to <b>about 10 centimeters</b>.</p>
-          <div class="ekf"><canvas data-ekf aria-label="Simulated rover path with raw position fixes and the fused estimate"></canvas>
-            <div class="pick" role="group" aria-label="Sensors used"><button type="button" data-mode="0">GNSS only</button><button type="button" data-mode="1">+ wheels and IMU</button><button type="button" data-mode="2" aria-pressed="true">+ RTK</button><output data-err></output></div>
-          </div>
-          <p class="go"><a href="/projects/RoSE.html">Inside the rover</a></p>
-        </div>
-      </article>
-
-      <article class="scene swarm" id="swarm" data-m="0.12" data-name="Robot swarm" data-size="10 cm" data-focus=".1,.2">
-        <canvas data-swarm aria-label="Four simulated robots holding formation. Drag one and the others follow."></canvas>
-        <div class="copy">
-          <h3>Robot swarm</h3>
-          <p>Testing satellite formations in orbit is expensive. Testing them on a lab floor isn’t. Four small robots stand in for spacecraft, each knowing its place to <b>10 cm and 10°</b> from ultra-wideband radio and an IMU.</p>
-          <p>Drag a robot. The rest re-form around it.</p>
-          <div class="pick" role="group" aria-label="Formation"><button type="button" data-form="diamond" aria-pressed="true">Diamond</button><button type="button" data-form="line">Line</button><button type="button" data-form="square">Square</button></div>
-          <p class="go"><a href="https://digitalcommons.usu.edu/smallsat/2025/all2025/73/">Conference paper</a><a href="/projects/robot_swarm.html">How it works</a></p>
-        </div>
-        <img src="/assets/img/swarm.webp" width="1400" height="1476" alt="Three of the wheeled robots lined up on a reflective black table" loading="lazy">
-      </article>
-
-      <article class="scene sky16" id="skyscraper" data-m="0.004" data-name="Skyscraper" data-size="3.75 mm" data-focus=".9,.76">
-        <video data-play muted loop playsinline preload="none" poster="/assets/img/skyscraper-poster.webp" aria-label="Sped-up video of the robot arm stacking red and green blocks"><source src="/assets/video/skyscraper.mp4" type="video/mp4"></video>
-        <div class="copy">
-          <h3>Skyscraper</h3>
-          <p>A robot arm that finds scattered blocks with a camera on its wrist, stacks 16 of them into a crossed tower, then knocks it down.</p>
-          <div class="grip"><svg viewBox="0 0 560 250" role="img" aria-label="Gripper fingers either side of a block, with 3.75 millimeters of clearance on each side"><g class="jaw"><rect x="150" y="-60" width="260" height="62" fill="#cfc8e6"/><rect x="86" y="0" width="64" height="190" fill="#fff"/><rect x="410" y="0" width="64" height="190" fill="#fff"/><rect x="86" y="0" width="388" height="26" fill="#fff"/></g><rect x="180" y="122" width="200" height="112" fill="#d3462f"/><rect x="180" y="122" width="200" height="16" fill="#ea6a4e"/><g class="dim"><rect x="150" y="138" width="30" height="52" fill="#e5007d"/><rect x="380" y="138" width="30" height="52" fill="#e5007d"/><path d="M165 138V84M395 138V84" stroke="#fff" stroke-width="2"/><text x="160" y="72">3.75</text><text x="400" y="72" text-anchor="end">3.75</text></g><path d="M0 235H560" stroke="#fff" stroke-width="2"/></svg><p>The gripper clears each block by <b>3.75 mm</b> per side. <span class="real"></span> Actual size, give or take your screen.</p></div>
-          <p>Built with a team of four. I also wrote the SAM 2 add-on that cuts down hand-tuning of color thresholds.</p>
-          <p class="kit">ROS2, MoveIt 2, UR7e, RealSense, SAM 2</p>
-          <p class="go"><a href="https://skyscraper-robotics.github.io">Full report</a><a href="/projects/Skyscraper.html">Summary</a></p>
-        </div>
-      </article>
-
-      <article class="scene geo" id="geocloak" data-m="0.00026" data-name="GeoCloak" data-size="1 pixel">
-        <div class="copy">
-          <h3>GeoCloak</h3>
-          <p>Ask an AI model where this photo was taken and it answers: the Oxford County Courthouse in Paris, Maine. It’s right.</p>
-          <p>Drag across to see what gave it away. Darker red means a bigger clue, and the darkest patch is a small blue flag: Maine’s.</p>
-          <p>GeoCloak finds clues like that and edits them out, which makes a photo harder for a model to place.</p>
-          <p class="go"><a href="https://arxiv.org/abs/2611.26987">Paper on arXiv</a><a href="/projects/GeoCloak.html">How it works</a></p>
-        </div>
-        <div class="wipe" data-wipe><img src="/assets/img/geocloak-photo.webp" width="1000" height="1000" alt="Brick courthouse with a clock tower and two flags" loading="lazy"><img class="top" src="/assets/img/geocloak-map.webp" width="1000" height="1000" alt="The same photo with the building, a car and two flags colored by how much each influenced the model" loading="lazy"><input type="range" min="0" max="100" value="46" aria-label="Reveal the importance map"></div>
-      </article>
-    <div class="scalebar" aria-hidden="true"><i data-bar></i><b data-dist></b></div>
-    <ol class="ruler" aria-label="Jump to a project"></ol>
-    </div>
+<section class="flight" data-flight data-tone="dark" style="--len:480vh">
+  <div class="pin shade">
+    <div class="hero-pic fall" style="view-transition-name:none"><img src="/assets/img/still/cubesat.jpg" alt="" loading="lazy"></div><div class="gl" data-orbit aria-hidden="true"></div>
+    <div class="beat wide" data-beat="0,.2"><h1>Colbren <br>Fujimoto</h1><p>I write software for robots, spacecraft and machine vision. MEng in EECS at UC Berkeley, graduating May 2027.</p><p class="act"><a class="btn" href="#projects">See the projects</a><a href="/resume.html">Resume</a></p></div>
+    <div class="beat" data-beat=".27,.5"><h2>I’ve written code for satellites</h2><p>Embedded C and C++ for NASA-contracted CubeSats at the Hawaiʻi Space Flight Laboratory, plus the link that carries live telemetry down and commands up.</p><p class="act"><a href="/experience/#hsfl">Satellite software</a></p></div>
+    <div class="beat r" data-beat=".56,.76"><h2>I led the software on a Mars rover</h2><p>Twenty developers, one rover, 27th of 116 teams at the 2026 University Rover Challenge.</p><p class="act"><a href="/projects/RoSE.html">Drive the rover</a></p></div>
+    <div class="beat wide" data-beat=".85,1"><h2>Here’s what I’ve been building down there</h2></div>
   </div>
 </section>
-
-<section class="papers" id="papers">
-  <h2>Papers</h2>
-  <ul>
-    <li><a href="https://arxiv.org/abs/2611.26987"><h3>GeoCloak: Defending Against Geolocation Reasoning in Multimodal Language Models via Perceptual Image Editing</h3><p>H. Xu, C. Iha, <b>C. Fujimoto</b>, et al. arXiv preprint, 2026</p></a></li>
-    <li><a href="https://digitalcommons.usu.edu/smallsat/2025/all2025/73/"><h3>Robot Swarm: A Test Platform for Spacecraft Formations</h3><p><b>C. Fujimoto</b>, S. Ginoza, Y. Ben Gershom. Small Satellite Conference, 2025</p></a></li>
+<section class="wall" id="projects" data-tone="dark">
+  <h2 data-lines>Projects</h2>
+  <div class="tiles">
+    <div>{% for w in site.data.work limit:2 %}{% include tile.html w=w big=forloop.first %}{% endfor %}</div>
+    <div>{% for w in site.data.work offset:2 limit:2 %}{% include tile.html w=w big=forloop.last %}{% endfor %}</div>
+    <div>{% for w in site.data.work offset:4 limit:2 %}{% include tile.html w=w big=forloop.first %}{% endfor %}</div>
+  </div>
+</section>
+<section class="sec" data-tone="light" id="experience">
+  <h2 data-lines>Experience</h2>
+  <ul class="jobs">
+    <li data-rise><a href="/experience/#autolane"><b>Autolane</b><span>Software developer, MEng capstone</span><span>Sept 2026 – now</span></a></li>
+    <li data-rise><a href="/experience/#hsfl"><b>Hawaiʻi Space Flight Laboratory</b><span>Satellite software engineer</span><span>Nov 2024 – Jul 2026</span></a></li>
+    <li data-rise><a href="/experience/#rose"><b>Robotic Space Exploration</b><span>GNC lead software developer, Mars rover</span><span>Nov 2023 – May 2026</span></a></li>
+    <li data-rise><a href="/experience/#uh"><b>University of Hawaiʻi</b><span>AI research assistant</span><span>Jan 2025 – May 2026</span></a></li>
   </ul>
 </section>
-
-<section class="about" id="about">
-  <img src="/assets/img/colbren.webp" width="460" height="460" alt="Colbren Fujimoto" loading="lazy">
-  <div>
-    <h2>From Mililani to Berkeley</h2>
-    <p>I’m from Mililani, near the middle of the map at the top of this page. I studied computer engineering at UH Mānoa, where I got to work on Mars rovers and satellites, and moved to Berkeley for my master’s.</p>
-    <dl>
-      <dt>UC Berkeley</dt><dd>MEng, Electrical Engineering and Computer Sciences, expected May 2027</dd>
-      <dt>University of Hawaiʻi at Mānoa</dt><dd>BS, Computer Engineering, May 2026. Summa cum laude, 3.91 GPA</dd>
-      <dt>Languages</dt><dd>Python, C++, C, TypeScript, JavaScript</dd>
-      <dt>Robotics and ML</dt><dd>ROS2, Nav2, MoveIt 2, PyTorch, OpenCV, pandas, NumPy</dd>
-      <dt>Web and infrastructure</dt><dd>React, Next.js, Django, FastAPI, PostgreSQL, SQLite, Docker, Linux, Git</dd>
-      <dt>Outreach</dt><dd>Ran 10+ robotics events a year for more than 1,000 students, from kindergarten to college</dd>
-    </dl>
-    <p id="essays">I also write now and then: <a href="/essays/">essays on software engineering</a>.</p>
-  </div>
-</section>
+<section class="duo" id="essays" data-tone="dark"><a href="/research/"><h2>Two papers, on spacecraft formations and on photo privacy</h2><p>Research</p></a><a href="/essays/"><h2>Essays on learning to build software with other people</h2><p>Essays</p></a></section>

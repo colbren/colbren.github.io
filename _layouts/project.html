@@ -1,14 +1,16 @@
 ---
 layout: site
 ---
-<article class="case">
-  <header style="--bg:{{ page.bg | default: '#a5dcd8' }};--fg:{{ page.fg | default: '#0b2230' }}">
-    <p class="back"><a href="/projects/">All projects</a></p>
-    <h1>{{ page.title }}</h1>
-    <p class="lede">{{ page.summary }}</p>
-    <dl>{% if page.role %}<div><dt>Role</dt><dd>{{ page.role }}</dd></div>{% endif %}{% if page.when %}<div><dt>When</dt><dd>{{ page.when }}</dd></div>{% endif %}<div><dt>Built with</dt><dd>{{ page.labels | join: ", " }}</dd></div></dl>
-    {% if page.links %}<p class="act">{% for l in page.links %}<a class="btn{% unless forloop.first %} line{% endunless %}" href="{{ l.url }}">{{ l.name }}</a>{% endfor %}</p>{% endif %}
-  </header>
-  {% if page.hero %}<img class="wide" src="{{ page.hero }}" alt="{{ page.heroalt }}">{% endif %}
+{%- if page.work -%}
+<nav class="local" aria-label="{{ page.title }}"><b>{{ page.title }}</b><div>{% for s in page.sections %}<a href="#{{ s.id }}">{{ s.name }}</a>{% endfor %}</div>{% if page.links %}<span>{% for l in page.links limit: 1 %}<a class="btn small" href="{{ l.url }}">{{ l.name }}</a>{% endfor %}</span>{% endif %}</nav>
+{{ content }}
+{%- assign hit = false -%}{%- assign nxt = site.data.work[0] -%}{%- for w in site.data.work -%}{%- if hit -%}{%- assign nxt = w -%}{%- assign hit = false -%}{%- endif -%}{%- if w.id == page.work -%}{%- assign hit = true -%}{%- endif -%}{%- endfor -%}
+<a class="next" href="{{ nxt.url }}" data-morph data-tone="dark"><span class="pic"><img src="/assets/img/still/{{ nxt.id }}.jpg" width="1600" height="1000" alt="" loading="lazy"></span><span class="t"><small>Next project</small><b>{{ nxt.name }}</b><em>{{ nxt.line }}</em></span></a>
+{%- else -%}
+<article class="plain">
+  <header><h1>{{ page.title }}</h1>{% if page.summary %}<p class="lede">{{ page.summary }}</p>{% endif %}
+  <dl class="spec">{% if page.role %}<div><dt>Role</dt><dd>{{ page.role }}</dd></div>{% endif %}{% if page.when %}<div><dt>When</dt><dd>{{ page.when }}</dd></div>{% endif %}{% if page.labels %}<div><dt>Built with</dt><dd>{{ page.labels | join: ", " }}</dd></div>{% endif %}</dl>
+  {% if page.links %}<p class="act">{% for l in page.links %}<a class="btn" href="{{ l.url }}">{{ l.name }}</a>{% endfor %}</p>{% endif %}</header>
   <div class="prose">{{ content }}</div>
 </article>
+{%- endif -%}

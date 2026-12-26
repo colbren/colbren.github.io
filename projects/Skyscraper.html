@@ -1,0 +1,30 @@
+---
+layout: project
+type: project
+order: 4
+work: skyscraper
+scene: arm
+tone: light
+title: Skyscraper
+date: 2026-12-12
+when: Fall 2026
+summary: A robot arm that finds scattered blocks, builds a 16-block tower, then knocks it down.
+sections: [{ id: build, name: Build }, { id: real, name: The real robot }, { id: why, name: Why it works }, { id: spec, name: Details }]
+links: [{ name: Full report, url: "https://skyscraper-robotics.github.io" }]
+credits: "UR5e arm model by Universal Robots, BSD-3-Clause. The project used a UR7e, which has the same shape. The falling tower is a physics simulation."
+---
+<section class="flight" data-flight id="build" data-tone="light" style="--len:900vh;background:#e4e5e7"><div class="pin">
+  <div class="hero-pic"><img src="/assets/img/still/skyscraper-h.jpg" alt=""></div><div class="gl" data-arm aria-hidden="true"></div>
+  <div class="beat" data-beat="0,.09"><h1>Skyscraper</h1><p>A robot arm finds 16 scattered blocks and stacks them eight layers high. Scroll to build it.</p></div>
+  <div class="beat" data-beat=".13,.27"><h2>Look, then reach</h2><p>A depth camera on the wrist moves straight over each block for a close-up before the gripper goes in.</p></div>
+  <div class="beat" data-beat=".31,.44"><span class="big">3.75<small>mm</small></span><p>That’s the gap on each side of a block when the gripper opens. Miss by more and it hits.</p></div>
+  <div class="beat" data-beat=".48,.75"><span class="big"><span data-count>2</span><small>of 16</small></span><p>It measures the tower again before every block, and places on what’s really there rather than what was planned.</p></div>
+  <div class="beat" data-beat=".79,1"><h2>Then it knocks it down</h2><p>A 30 cm sweep through the second layer at a tenth of full speed.</p></div>
+</div></section>
+<section class="role" id="real" data-tone="dark"><div class="m"><video data-loop muted loop playsinline preload="none" controls poster="/assets/img/skyscraper-poster.webp"><source src="/assets/video/skyscraper.mp4" type="video/mp4"></video></div><div class="w"><h2 data-rise>The real one</h2><div class="body" data-rise style="margin-top:26px"><p>One service call starts it. The UR7e finds red and green blocks lying anywhere on the table, builds the tower on its own, then sweeps through the base.</p></div></div></section>
+<section class="sec" id="why" data-tone="light"><h2 data-lines>Small errors stack up too</h2><div class="steps three">
+  <div data-rise><h3>A close-up before every pick</h3><p>The biggest misses were blocks near the edge of the camera’s view. Moving straight over the block cut depth noise about 3.3 times.</p></div>
+  <div data-rise style="--n:1"><h3>A fresh look before every place</h3><p>The arm finds the blocks already stacked and lines the next one up with them.</p></div>
+  <div data-rise style="--n:2"><h3>Slow, straight and from above</h3><p>Big moves happen over the tower. The last 5 cm is always a slow vertical line.</p></div></div></section>
+<section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><div><h2 class="mid" data-rise>My add-on: SAM&nbsp;2 finds the blocks</h2><div class="body" data-rise style="margin-top:24px"><p>Color thresholds break when the light changes, and tuning them by hand is slow. I added segmentation with SAM 2, which cuts how much of that tuning is needed.</p></div></div><dl class="spec" data-rise>
+  <div><dt>Team</dt><dd>Four people, UC Berkeley, fall 2026</dd></div><div><dt>Arm</dt><dd>Universal Robots UR7e</dd></div><div><dt>Camera</dt><dd>Intel RealSense depth camera on the wrist, median of 10 frames</dd></div><div><dt>Blocks</dt><dd>75 × 25 × 14 mm, two per layer, crossed</dd></div><div><dt>Tower</dt><dd>16 blocks, 8 layers, 112 mm</dd></div><div><dt>Software</dt><dd>ROS2, MoveIt 2, Python, SAM 2</dd></div></dl></div></section>

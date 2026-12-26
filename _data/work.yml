@@ -1,0 +1,6 @@
+- { id: worldwalk, at: 50%, url: /projects/WorldWalk.html, name: WorldWalk, line: Turn around and end up in another city., tone: dark }
+- { id: rover, at: 66%, url: /projects/RoSE.html, name: Mars rover, line: Autonomy for a rover that placed 27th of 116., tone: dark }
+- { id: groundstation, at: 74%, url: /projects/GroundStation.html, name: Ground station scheduler, line: Six minutes to talk to a satellite. Plan for them., tone: dark }
+- { id: skyscraper, at: 60%, url: /projects/Skyscraper.html, name: Skyscraper, line: "A robot arm, 16 blocks and 3.75 mm to spare.", tone: light }
+- { id: swarm, at: 60%, url: /projects/robot_swarm.html, name: Robot swarm, line: Satellite formations rehearsed on a lab table., tone: dark }
+- { id: geocloak, at: 92%, url: /projects/GeoCloak.html, name: GeoCloak, line: What in a photo tells AI where you are?, tone: light }

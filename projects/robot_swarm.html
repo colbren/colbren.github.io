@@ -1,0 +1,32 @@
+---
+layout: project
+type: project
+order: 5
+work: swarm
+scene: swarm
+tone: dark
+title: Robot swarm
+date: 2025-01-13
+when: Jan – Aug 2025
+summary: Four small robots that stand in for satellites, so formation flying can be tested on a lab table first.
+sections: [{ id: form, name: Formations }, { id: lab, name: In the lab }, { id: paper, name: Paper }]
+links: [{ name: Read the paper, url: "https://digitalcommons.usu.edu/smallsat/2025/all2025/73/" }]
+credits: "The robots and satellites in 3D are illustrations. Earth textures by Solar System Scope, CC BY 4.0."
+---
+<section class="flight" data-flight id="form" data-tone="dark" style="--len:420vh"><div class="pin shade">
+  <div class="hero-pic"><img src="/assets/img/still/swarm-h.jpg" alt=""></div><div class="gl" data-swarm aria-hidden="true"></div>
+  <div class="beat" data-beat="0,.42"><h1>Robot swarm</h1><p>Four robots practice what satellites have to do. Drag one out of place and the others hold formation.</p><div class="pick" role="group" aria-label="Formation"><button type="button" data-form="diamond" aria-pressed="true">Diamond</button><button type="button" data-form="line" aria-pressed="false">Line</button><button type="button" data-form="square" aria-pressed="false">Square</button></div></div>
+  <div class="beat" data-beat=".72,1"><h2>Same problem, in orbit</h2><p>Mistakes in orbit are expensive. A table of wheeled robots is a cheap place to make them first.</p></div>
+</div></section>
+<section class="role" id="lab" data-tone="dark"><div class="m"><img src="/assets/img/swarm.webp" width="1400" height="1475" alt="Three of the real robots lined up on a reflective black table" loading="lazy"></div><div class="w"><h2 data-rise>Each robot knows where it is to within 10 cm</h2><div class="body" data-rise style="margin-top:26px"><p>There’s no GPS indoors, so each robot combines ultra-wideband radio ranging with its motion sensor. Heading is good to 10°.</p><p>They report position to a controller over UDP, and it works out where each one should go next. I wrote the whole software stack.</p></div><dl class="spec" data-rise style="margin-top:34px"><div><dt>Robots</dt><dd>Four AlphaBot2-Pi</dd></div><div><dt>Sensing</dt><dd>UWB, IMU</dd></div><div><dt>Software</dt><dd>Python, C++</dd></div><div><dt>Source</dt><dd><a href="https://github.com/interstel-tech/alphabot_swarm">github.com/interstel-tech/alphabot_swarm</a></dd></div></dl></div></section>
+<section class="sec" id="paper" data-tone="light"><div class="two l c"><a href="/img/robot_swarm_poster.jpg" data-rise><img src="/assets/img/swarm-poster.webp" width="1800" height="1800" alt="Conference poster for Robot Swarm" loading="lazy"></a><div class="body"><h2 class="mid" data-rise style="margin-bottom:26px">Published at the 2025 Small Satellite Conference</h2><p data-rise>First author, with S. Ginoza and Y. Ben Gershom: <a href="https://digitalcommons.usu.edu/smallsat/2025/all2025/73/">Robot Swarm: A Test Platform for Spacecraft Formations</a>.</p></div></div></section>
+<section class="sec" id="writeup" data-tone="light" style="padding-top:0"><details class="write"><summary>Full write-up</summary><div class="prose">{% capture w %}
+**Project overview:** I designed and implemented a testbed using AlphaBot2-Pi robots to simulate autonomous satellite swarm coordination, providing a low-cost and flexible platform for validating swarm formation control algorithms prior to deployment in higher-risk environments. The system was intended to replicate multi-agent coordination challenges—such as maintaining geometric formations, adapting to disturbances, and achieving consensus behaviors—using ground robots as stand-ins for spacecraft. To achieve reliable localization, I implemented an Attitude and Heading Reference System (AHRS) with Madgwick filtering and fused Ultra-Wideband (UWB) and IMU data. This approach enabled orientation tracking within 10° and position accuracy within 10 cm, making the testbed sufficiently accurate for evaluating swarm strategies at scale.
+
+**My role & responsibilities:** I was responsible for the design and implementation of the entire software stack that powered the testbed. On the perception side, I developed the localization stack in Python, integrating sensor calibration, fusion, and synchronization pipelines. For control, I programmed the swarm coordination and formation control algorithms in C++, enabling the robots to maintain and adjust formations dynamically. Communication between robots and the central controller was handled via lightweight UDP protocols, with each robot transmitting real-time position and orientation feedback to enable coordinated decision-making. In addition to system integration, I optimized the control loops for responsiveness and robustness, ensuring the swarm could reliably execute formation maneuvers.
+
+**What I learned:** This project gave me end-to-end experience in building a distributed robotic system that combined localization, communication, and multi-agent control. I learned how to design scalable architectures that balance precision and efficiency in sensor fusion, while also managing the challenges of low-latency communication in a multi-robot setup. More broadly, I gained insight into how abstract swarm coordination algorithms can be translated into reliable real-world implementations. The experience reinforced the importance of repeatability and robustness in experimental robotics, while also demonstrating how small-scale testbeds can accelerate research in swarm autonomy and cooperative control for space and terrestrial applications.
+
+You can check out my poster at the [2025 SmallSat Proceedings](https://digitalcommons.usu.edu/smallsat/2025/all2025/73/).
+[Source code](https://github.com/interstel-tech/alphabot_swarm).
+{% endcapture %}{{ w | markdownify }}</div></details></section>

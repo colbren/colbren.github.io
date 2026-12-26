@@ -1,0 +1,42 @@
+---
+layout: project
+type: project
+order: 2
+work: rover
+scene: rover
+tone: dark
+title: Mars rover
+date: 2023-11-01
+when: Nov 2023 – May 2026
+summary: Navigation, perception and operator software for a rover that placed 27th of 116 teams at the 2026 University Rover Challenge.
+sections: [{ id: drive, name: Autonomy }, { id: field, name: In the field }, { id: ops, name: Operator screen }, { id: spec, name: Details }]
+links: [{ name: 2023 source code, url: "https://github.com/RoboticSpaceExploration/urc_gnc_autonav_ws" }]
+credits: "The 3D rover and terrain are an illustration of how the software works, not a CAD model or recorded data."
+---
+<section class="flight" data-flight id="drive" data-tone="dark" style="--len:820vh"><div class="pin shade">
+  <div class="hero-pic"><img src="/assets/img/still/rover-h.jpg" alt=""></div><div class="gl" data-rover aria-hidden="true"></div>
+  <div class="beat" data-beat="0,.085"><h1>Mars rover</h1><p>I led 20 developers writing the software that lets this rover find its own way.</p></div>
+  <div class="beat" data-beat=".1,.34"><span class="big" data-err>3.0<small>m</small></span><h2>Where am I?</h2><p>GPS alone was off by about 3 m. Combining RTK GNSS, a motion sensor and wheel odometry brought that down to about 10 cm.</p></div>
+  <div class="beat" data-beat=".39,.52"><h2>What’s around me?</h2><p>Sensors sweep the ground and SLAM turns the returns into a map the rover can plan on.</p></div>
+  <div class="beat" data-beat=".56,.71"><h2>Which way through?</h2><p>The planner searches the map for the shortest safe route and replans when something is in the way. Exploration covered 40% more ground.</p></div>
+  <div class="beat" data-beat=".86,1"><h2>Is that the target?</h2><p>YOLO and a ZED 2i stereo camera pick out objects and ArUco markers in real time, with over 90% accuracy.</p></div>
+</div></section>
+<section class="role" id="field" data-tone="dark"><div class="m"><img src="/assets/img/rover.webp" width="1280" height="1280" alt="The real rover with magenta wheels in the Utah desert" loading="lazy"></div><div class="w"><h2 data-rise>27th of 116 teams</h2><div class="body" data-rise style="margin-top:26px"><p>The University Rover Challenge sends student rovers across the Utah desert to navigate, find objects and do useful work with as little human help as possible. This one is ours.</p><p>I ran sprint planning for the guidance, navigation and control team, and led integration with the mechanical and electrical teams.</p></div></div></section>
+<section class="sec" id="ops" data-tone="light"><div class="two r c"><div class="body"><h2 class="mid" data-rise style="margin-bottom:26px">One screen for the operator</h2><p data-rise>A Qt app shows rover status, starts and stops ROS2 nodes and plots sensor data, all in one place.</p></div><div><figure data-rise><img src="/img/ground_station_gui.png" width="777" height="442" alt="The Qt ground station interface" loading="lazy" style="width:100%"></figure><figure data-rise style="margin-top:14px"><img src="/img/foxglove_studio.png" width="775" height="490" alt="Sensor data in Foxglove Studio" loading="lazy" style="width:100%"><figcaption>The rover’s Qt interface, and its sensor data in Foxglove Studio.</figcaption></figure></div></div></section>
+<section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><h2 class="mid" data-rise>Team RoSE, University of Hawaiʻi</h2><dl class="spec" data-rise>
+  <div><dt>My part</dt><dd>GNC lead software developer</dd></div><div><dt>When</dt><dd>Nov 2023 – May 2026</dd></div><div><dt>Position</dt><dd>RTK GNSS, IMU and wheel odometry in an extended Kalman filter</dd></div><div><dt>Planning</dt><dd>ROS2 Nav2, SLAM, obstacle avoidance</dd></div><div><dt>Vision</dt><dd>YOLO, ArUco, ZED 2i stereo camera</dd></div><div><dt>Languages</dt><dd>C++, Python, Qt</dd></div></dl></div></section>
+<section class="sec" id="writeup" data-tone="light" style="padding-top:0"><details class="write"><summary>Full write-up</summary><div class="prose">{% capture w %}
+**Project overview:** Team Robotic Space Exploration (RoSE) is a student-led organization at the University of Hawaii that designs and builds autonomous rovers for simulated planetary exploration. Our rover was tasked with navigating unstructured terrain, detecting and localizing objects, and completing competition objectives with minimal human intervention. To succeed, the system required robust localization, perception, and planning pipelines that could adapt to uncertain and dynamic environments while maintaining real-time performance.
+
+**My role & responsibilities:** As the Software Lead for the Guidance, Navigation, and Control (GNC) subsystem, I was responsible for architecting the rover’s autonomy pipeline and leading 20 developers. My contributions included:
+- **Sensor Fusion:** Fused RTK GNSS and IMU data using an Extended Kalman Filter, improving raw GPS coordinate accuracy from ~3 m to ~10 cm, enabling precise localization in outdoor environments.  
+- **Path Planning:** Designed a SLAM-based planner that optimized shortest-path navigation while dynamically avoiding obstacles, increasing exploration coverage efficiency by ~40%.  
+- **Computer Vision:** Integrated YOLOv8 object detection and ARUCO marker tracking, achieving ~90% detection accuracy in dynamic conditions and enabling reliable, real-time object localization.  
+- **User Interface:** Developed a Qt-based UI to monitor rover status, manage ROS2 lifecycle nodes, and visualize sensor data, streamlining testing and operator oversight.  
+- **Team Leadership:** Organized sprint goals, coordinated with mechanical and electrical teams, and led integration standups to manage cross-disciplinary dependencies and ensure alignment with project milestones.  
+
+**What I learned:** Leading RoSE’s GNC subteam was as much about systems engineering and collaboration as it was about coding. I learned how to integrate diverse technologies—sensor fusion, SLAM, and vision—into a cohesive real-time autonomy stack, and how to balance accuracy with efficiency in resource-constrained environments. More importantly, I discovered the value of interdisciplinary teamwork: effective communication, expectation management, and agile planning were critical to overcoming hard problems.
+
+2024 source code is not available to the public yet.
+[2023 source code](https://github.com/RoboticSpaceExploration/urc_gnc_autonav_ws)
+{% endcapture %}{{ w | markdownify }}</div></details></section>

@@ -1,0 +1,25 @@
+---
+layout: project
+type: project
+order: 3
+work: groundstation
+scene: orbit
+tone: dark
+title: Ground station scheduler
+date: 2026-07-01
+when: May – Jul 2026
+summary: Predict satellite passes, book antennas and radios, and watch live telemetry from one screen.
+sections: [{ id: live, name: Live schedule }, { id: how, name: What it does }, { id: spec, name: Details }]
+credits: "The schedule on this page is a small demo written for this site with made-up satellites, not the app itself. Earth textures by Solar System Scope, CC BY 4.0."
+---
+<section class="flight" id="live" data-tone="dark" style="--len:100vh"><div class="pin shade">
+  <div class="hero-pic"><img src="/assets/img/still/groundstation-h.jpg" alt=""></div><div class="gl" data-orbits aria-hidden="true"></div>
+  <div class="ops"><h1>Ground station scheduler</h1><p>Each bar is a satellite passing over one of six ground stations. An antenna can follow only one at a time, so filled bars are booked and outlined ones lost out. Pick any pass.</p><div class="gantt" data-gantt></div><p class="passinfo" data-passinfo aria-live="polite"></p></div>
+</div></section>
+<section class="sec" data-tone="dark"><p class="say" data-rise>A satellite in low orbit is overhead for a few minutes at a time. Miss that window and you wait for the next one.</p><p class="say" data-rise>So you need to know when each pass happens, which antenna and radio will take it, and what the spacecraft is saying while it’s up there.</p></section>
+<section class="sec" id="how" data-tone="light"><h2 data-lines>One screen for the whole pass</h2><div class="steps three">
+  <div data-rise><h3>Predict</h3><p>Works out from orbit data when each satellite will be above each ground station, and how high in the sky it gets.</p></div>
+  <div data-rise style="--n:1"><h3>Book</h3><p>Assigns ground stations and radios to those passes, so two satellites never want the same antenna at once.</p></div>
+  <div data-rise style="--n:2"><h3>Talk</h3><p>Streams telemetry down live during the pass and sends commands up.</p></div></div></section>
+<section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><h2 class="mid" data-rise>Full stack, front to back</h2><dl class="spec" data-rise>
+  <div><dt>Interface</dt><dd>React, TypeScript</dd></div><div><dt>Backend</dt><dd>Django REST Framework, SQLite</dd></div><div><dt>Runs in</dt><dd>Docker</dd></div><div><dt>When</dt><dd>May – Jul 2026</dd></div><div><dt>Demo above</dt><dd>Simulated orbits over a turning Earth. Conflicts are settled with weighted interval scheduling, which picks the set of passes with the most contact time.</dd></div></dl></div></section>

@@ -1,53 +1,60 @@
 <!doctype html>
 {%- comment -%} Main site layout. The CS280 pages use home.html / default.html, which must not change. {%- endcomment -%}
-{%- assign desc = page.description | default: page.summary | default: "Colbren Fujimoto writes software for robots, spacecraft and machine perception. MEng EECS at UC Berkeley, graduating May 2027." -%}
+{%- assign desc = page.description | default: page.summary | default: "Colbren Fujimoto writes software for robots, spacecraft and machine vision. MEng EECS at UC Berkeley, graduating May 2027." -%}
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% if page.url == '/' %}Colbren Fujimoto, robotics and software engineer{% else %}{{ page.title | strip_html }} | Colbren Fujimoto{% endif %}</title>
 <meta name="description" content="{{ desc | strip_html | xml_escape }}">
-<meta name="theme-color" content="{{ page.theme | default: '#06283b' }}">
+<meta name="theme-color" content="{% if page.tone == 'light' %}#f3f3f1{% else %}#000000{% endif %}">
 <link rel="canonical" href="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{% if page.url == '/' %}Colbren Fujimoto{% else %}{{ page.title | strip_html | xml_escape }}{% endif %}">
 <meta property="og:description" content="{{ desc | strip_html | xml_escape }}">
 <meta property="og:url" content="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
-<meta property="og:image" content="{{ site.url }}/assets/img/og.jpg">
+<meta property="og:image" content="{{ site.url }}/assets/img/{% if page.work %}still/{{ page.work }}.jpg{% else %}og.jpg{% endif %}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico">
-<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/switzer.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
+<script type="module" src="/assets/js/ui.js"></script>
+{% if page.scene %}<script type="module" src="/assets/js/{{ page.scene }}.js"></script>{% endif %}
+<noscript><style>.flight{height:auto!important}.pin{position:relative!important;height:auto!important;padding:62vh var(--gut) 60px}.beat{position:static!important;opacity:1!important;visibility:visible!important;margin-top:44px}.hero-pic{display:block!important;bottom:auto!important;height:60vh!important}</style></noscript>
 </head>
-<body class="{{ page.body | default: 'inner' }}">
+{%- assign here = page.url | split: '/' -%}
+<body class="{{ page.body | default: 'inner' }}" data-tone="{{ page.tone | default: 'light' }}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
+<header class="bar" data-on="{{ page.tone | default: 'light' }}">
   <a class="me" href="/">Colbren Fujimoto</a>
-  <nav aria-label="Main">
-    <a href="/#experience">Experience</a>
-    <a href="/#projects">Projects</a>
-    <a class="wide" href="/#papers">Papers</a>
-    <a class="solid" href="/resume.html">Resume</a>
+  <nav class="tabs" aria-label="Main">
+    <button type="button" data-menu aria-expanded="false" aria-controls="menu"{% if here[1] == 'projects' %} aria-current="true"{% endif %}>Projects</button>
+    <a href="/experience/"{% if here[1] == 'experience' %} aria-current="page"{% endif %}>Experience</a>
+    <a href="/research/"{% if here[1] == 'research' %} aria-current="page"{% endif %}>Research</a>
+    <a href="/about/"{% if here[1] == 'about' or here[1] == 'essays' %} aria-current="page"{% endif %}>About</a>
+    <a href="/resume.html"{% if page.url == '/resume.html' %} aria-current="page"{% endif %}>Resume</a>
   </nav>
+  <a class="btn small" href="mailto:colbren@berkeley.edu">Email me</a>
+  <button type="button" class="burger" data-sheet aria-expanded="false" aria-label="Open menu"><i></i><i></i></button>
 </header>
+<div class="menu" id="menu">
+  <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}" data-morph{% if page.url == w.url %} aria-current="page"{% endif %}><span class="pic"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy"></span><b>{{ w.name }}</b></a></li>{% endfor %}</ul>
+  <p><a href="/projects/">All projects</a></p>
+</div>
+<div class="phone"><ul>{% for w in site.data.work %}<li><a href="{{ w.url }}"><img src="/assets/img/still/{{ w.id }}-s.webp" width="640" height="400" alt="" loading="lazy">{{ w.name }}</a></li>{% endfor %}</ul><p><a href="/projects/">All projects</a><a href="/experience/">Experience</a><a href="/research/">Research</a><a href="/about/">About</a><a href="/resume.html">Resume</a><a href="mailto:colbren@berkeley.edu">Email me</a></p></div>
 <main id="main">
 {{ content }}
 </main>
-<footer class="foot" id="contact">
-  <h2>Let’s talk.</h2>
+<footer class="foot" id="contact" data-tone="dark">
+  <h2 data-lines>Let’s build something.</h2>
   <p class="mail"><a href="mailto:colbren@berkeley.edu">colbren@berkeley.edu</a></p>
-  <ul class="links">
-    <li><a href="https://www.linkedin.com/in/colbren">LinkedIn</a></li>
-    <li><a href="https://github.com/colbren">GitHub</a></li>
-    <li><a href="/resume.html">Resume</a></li>
-    <li><a href="/projects/">All projects</a></li>
-    <li><a href="/essays/">Essays</a></li>
-  </ul>
-  <p class="fine">{% if page.url == '/' %}The relief of Oʻahu is drawn from public elevation data (Terrain Tiles on AWS: USGS, NOAA). WorldWalk street imagery by Mapillary contributors, CC BY-SA. {% endif %}Hand-written HTML, CSS, WebGL and canvas, no frameworks.</p>
+  <div class="cols">
+    <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}">{{ w.name }}</a></li>{% endfor %}</ul>
+    <ul><li><a href="/projects/">All projects</a></li><li><a href="/experience/">Experience</a></li><li><a href="/research/">Research</a></li><li><a href="/about/">About</a></li><li><a href="/essays/">Essays</a></li></ul>
+    <ul><li><a href="/resume.html">Resume</a></li><li><a href="https://www.linkedin.com/in/colbren">LinkedIn</a></li><li><a href="https://github.com/colbren">GitHub</a></li></ul>
+  </div>
+  <p class="fine">{{ page.credits }}{% if page.scene and page.scene != 'pano' and page.scene != 'dispatch' %} 3D scenes run live in your browser.{% endif %}</p>
 </footer>
-{% if page.url == '/' %}<script src="/assets/js/chart.js" defer></script>
-<script src="/assets/js/stage.js" defer></script>
-<script src="/assets/js/demos.js" defer></script>{% endif %}
 </body>
 </html>

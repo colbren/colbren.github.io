@@ -1,0 +1,58 @@
+---
+layout: project
+type: project
+order: 1
+work: worldwalk
+scene: pano
+tone: dark
+title: WorldWalk
+date: 2026-12-10
+when: Nov – Dec 2026
+summary: Street panoramas from different cities, joined where they look alike, so you can travel by turning around.
+sections: [{ id: try, name: Viewer }, { id: how, name: How it works }, { id: joins, name: The joins }, { id: spec, name: Details }]
+links: [{ name: Open the full app, url: "https://worldwalk-4dp.pages.dev" }]
+credits: "Panoramas by stephenaquino, massyucream, toyofujita, mapconcierge and AsPJT, from Mapillary, CC BY-SA 4.0."
+---
+<section class="pano" id="try" data-pano data-tone="dark" aria-label="Panorama viewer. Drag or use the left and right arrow keys to turn.">
+  <div class="hero-pic"><img src="/assets/img/still/worldwalk-h.jpg" alt=""></div>
+  <div class="pano-gl"></div>
+  <div class="pano-ui">
+    <div class="top">
+      <div><h1>WorldWalk</h1><p>Drag to turn around. Keep going and you’ll walk out of San Francisco and end up in Kyoto.</p></div>
+      <div><div class="city" data-city aria-live="polite">San Francisco</div><div class="ctl"><button type="button" data-seams aria-pressed="false">Show the seams</button><button type="button" data-play>Pause</button></div></div>
+    </div>
+    <div class="ribbon" data-ribbon><img src="/assets/pano/ribbon.webp" alt="The whole trip unrolled into one strip" draggable="false"><div class="marks" data-marks></div><i data-head></i></div>
+    <p class="credit">Photo by <span data-by>stephenaquino</span> on Mapillary, CC BY-SA</p>
+  </div>
+</section>
+<section class="sec" data-tone="dark">
+  <p class="say" data-rise>Street View lets you step between places that are next to each other. WorldWalk connects places that look like each other.</p>
+  <p class="say" data-rise>You pick two cities. It finds the chain of real streets that gets you there.</p>
+</section>
+<section class="sec" id="how" data-tone="light">
+  <h2 data-lines>From 1,836 panoramas to one trip</h2>
+  <div class="steps">
+    <div data-rise><h3>Collect</h3><p>360° Mapillary photos taken near landmarks in 54 cities, kept only if they pass quality checks.</p></div>
+    <div data-rise style="--n:1"><h3>Describe</h3><p>CLIP looks at 12 views of each panorama. DINOv2 describes what’s at each of 45 headings.</p></div>
+    <div data-rise style="--n:2"><h3>Score</h3><p>Every pair of panoramas is compared along a 24° strip, by pixels and by content. That gives 97,308 possible crossings.</p></div>
+    <div data-rise style="--n:3"><h3>Plan</h3><p>Dynamic programming picks the cheapest chain of crossings between your two cities.</p></div>
+  </div>
+</section>
+<section class="full strip" data-tone="dark" aria-label="Another trip, from Paris through Vienna and Budapest to Istanbul"><div></div><p>Paris to Istanbul, by way of Vienna and Budapest</p></section>
+<section class="sec" id="joins" data-tone="dark">
+  <h2 data-lines>Hiding the join</h2>
+  <div class="two">
+    <figure data-rise><img src="/assets/img/ww-seam-on.jpg" width="1200" height="750" alt="San Francisco on the left and Tokyo on the right with the curved cut marked in yellow" loading="lazy"><figcaption>The cut bends to follow the path where the two photos differ least.</figcaption></figure>
+    <figure data-rise style="--n:1"><img src="/assets/img/ww-seam-off.jpg" width="1200" height="750" alt="The same view blended, with San Francisco running into Tokyo" loading="lazy"><figcaption>Color matching and a five-band blend do the rest. San Francisco is on the left, Tokyo on the right.</figcaption></figure>
+  </div>
+  <div class="two" style="margin-top:clamp(50px,9vh,110px)"><h2 class="mid" data-rise>What it still gets wrong</h2><div class="body" data-rise><p>Two scenes can match in color and layout and still have streets that don’t line up. Blending can hide a join, but it can’t bend one road into another. Turn on the seams in the viewer above and you can find the rough ones.</p></div></div>
+</section>
+<section class="sec" id="spec" data-tone="light">
+  <div class="two r"><h2 class="mid" data-rise>Built by five people in CS 280A</h2><dl class="spec" data-rise>
+    <div><dt>My part</dt><dd>Wrote the first working version, which the team then grew</dd></div>
+    <div><dt>Team</dt><dd>Yusuf Afifi, Colbren Fujimoto, John Heibel, Md Aeinul Islam, Fabien Lazes</dd></div>
+    <div><dt>When</dt><dd>Nov – Dec 2026, UC Berkeley</dd></div>
+    <div><dt>Built with</dt><dd>PyTorch, DINOv2, CLIP, FastAPI, WebGL</dd></div>
+    <div><dt>Builds on</dt><dd>Infinite Images (Kaneva et al., 2010), which joined ordinary flat photos. WorldWalk uses full panoramas and learned features.</dd></div>
+    <div><dt>Links</dt><dd><a href="https://worldwalk-4dp.pages.dev">Full app</a>, <a href="https://github.com/afifi-yusuf/worldwalk">source code</a></dd></div></dl></div>
+</section>

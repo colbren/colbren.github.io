@@ -1,0 +1,10 @@
+---
+title: About
+layout: site
+tone: light
+description: Colbren Fujimoto is an MEng student in EECS at UC Berkeley who writes software for robots and spacecraft.
+---
+<header class="head"><h1 data-lines>About</h1></header>
+<section class="sec" style="padding-top:0"><div class="two r c"><img src="/assets/img/colbren.webp" width="460" height="460" alt="Colbren Fujimoto" data-rise style="width:min(100%,460px)"><div><p class="say" data-rise>I’m Colbren. I like software that has to work on something real: a rover in the desert, a satellite in orbit, an arm holding a block.</p><p class="say" data-rise>I’m doing an MEng in EECS at UC Berkeley and graduate in May 2027. I’m open to software engineering roles.</p><p class="act" data-rise><a class="btn" href="mailto:colbren@berkeley.edu">Email me</a><a href="/resume.html">Resume</a><a href="https://www.linkedin.com/in/colbren">LinkedIn</a><a href="https://github.com/colbren">GitHub</a></p></div></div></section>
+<section class="sec" style="padding-top:0"><div class="two r"><h2 class="mid" data-rise>What I work with</h2><dl class="spec" data-rise><div><dt>Languages</dt><dd>Python, C++, C, TypeScript, JavaScript</dd></div><div><dt>Robotics</dt><dd>ROS2, Nav2, MoveIt 2</dd></div><div><dt>ML and vision</dt><dd>PyTorch, OpenCV, NumPy, pandas</dd></div><div><dt>Web</dt><dd>React, Next.js, Django, FastAPI, PostgreSQL, SQLite</dd></div><div><dt>Tools</dt><dd>Docker, Linux, Git</dd></div></dl></div></section>
+<section class="sec" style="padding-top:0"><h2 class="mid" style="margin-bottom:0">Essays</h2><div class="listing" style="padding:0"><ul>{% assign items = site.pages | where: "type", "essay" | sort: "date" | reverse %}{% for p in items limit:5 %}<li><a href="{{ p.url }}"><h2>{{ p.title }}</h2><p>{% assign bits = p.content | markdownify | split: '<p' %}{{ bits[1] | prepend: '<p' | strip_html | truncatewords: 16 }}</p><span>{{ p.date | date: "%b %Y" }}</span></a></li>{% endfor %}</ul><p class="act"><a href="/essays/">All essays</a></p></div></section>

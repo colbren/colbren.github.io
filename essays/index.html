@@ -1,6 +1,13 @@
 ---
 title: Essays
-layout: home
+layout: site
+description: Essays by Colbren Fujimoto on software engineering.
 ---
-
-{% include essays/essays.html %}
+<section class="list" style="--bg:#f4dc97">
+  <h1>Essays</h1>
+  <p class="lead">Written while learning software engineering at UH Mānoa.</p>
+  <ul>
+  {% assign items = site.pages | where: "type", "essay" | sort: "date" | reverse %}
+  {% for p in items %}<li style="--c:#0b2230"><a href="{{ p.url }}"><h2>{{ p.title }}</h2><p>{{ p.content | markdownify | strip_html | truncatewords: 24 }}</p><span>{{ p.date | date: "%b %Y" }}</span></a></li>
+  {% endfor %}</ul>
+</section>

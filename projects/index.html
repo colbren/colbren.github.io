@@ -1,6 +1,12 @@
 ---
 title: Projects
-layout: home
+layout: site
+description: Projects by Colbren Fujimoto in robotics, spacecraft software, computer vision and the web.
 ---
-
-{% include projects/projects.html %}
+<section class="list" style="--bg:#a5dcd8">
+  <h1>Projects</h1>
+  <ul>
+  {% assign items = site.pages | where: "type", "project" | sort: "order" %}
+  {% for p in items %}<li style="--c:{{ p.bg | default: '#0b2230' }}"><a href="{{ p.url }}"><h2>{{ p.short | default: p.title }}</h2><p>{{ p.summary }}</p><span>{{ p.when }}</span></a></li>
+  {% endfor %}</ul>
+</section>

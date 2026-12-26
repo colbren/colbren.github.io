@@ -1,10 +1,11 @@
 ---
-layout: home
+layout: site
 ---
-
-<div class="container py-4">
-  <h1 class="display-4">{{ page.title }}</h1>
-  <span class="date">{{ page.date | date_to_string }}</span>
-  <hr>
-  {{ content }}
-</div>
+<article class="case essay">
+  <header style="--bg:#f4dc97;--fg:#0b2230">
+    <p class="back"><a href="/essays/">All essays</a></p>
+    <h1>{{ page.title }}</h1>
+    <p>{{ page.date | date: "%B %-d, %Y" }}</p>
+  </header>
+  <div class="prose">{{ content }}</div>
+</article>

@@ -1,6 +1,15 @@
 ---
 layout: project
 type: project
+order: 4
+when: Jan 2025 – Aug 2025
+role: Software, first author
+bg: "#eef3f1"
+hero: /assets/img/swarm.webp
+heroalt: Three of the wheeled robots lined up on a reflective black table
+links:
+  - { name: Conference paper, url: "https://digitalcommons.usu.edu/smallsat/2025/all2025/73/" }
+  - { name: Source code, url: "https://github.com/interstel-tech/alphabot_swarm" }
 image: img/robot_swarm.JPG
 title: "Robot Swarm"
 date: 2025-01-13
@@ -10,11 +19,11 @@ labels:
   - Python
   - Raspberry Pi
   - C++
-summary: "I developed a test platform using physical robots to test swarm satellite formation control algorithms that was published at the 2025 Small Satellite Conference."
+summary: "Four small robots that stand in for satellites, so formation control can be tested on a lab floor first."
 ---
 
 <div class="text-center p-4">
-  <img width="=800px" src="../img/robot_swarm_poster.jpg" class="img-thumbnail" >
+  <a href="/img/robot_swarm_poster.jpg"><img src="/assets/img/swarm-poster.webp" alt="Conference poster for Robot Swarm" loading="lazy"></a>
 </div>
 
 **Project overview:** I designed and implemented a testbed using AlphaBot2-Pi robots to simulate autonomous satellite swarm coordination, providing a low-cost and flexible platform for validating swarm formation control algorithms prior to deployment in higher-risk environments. The system was intended to replicate multi-agent coordination challenges—such as maintaining geometric formations, adapting to disturbances, and achieving consensus behaviors—using ground robots as stand-ins for spacecraft. To achieve reliable localization, I implemented an Attitude and Heading Reference System (AHRS) with Madgwick filtering and fused Ultra-Wideband (UWB) and IMU data. This approach enabled orientation tracking within 10° and position accuracy within 10 cm, making the testbed sufficiently accurate for evaluating swarm strategies at scale.

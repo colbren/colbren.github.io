@@ -1,8 +1,14 @@
 ---
-layout: home
+layout: site
 ---
-
-<div class="container py-4">
-  <h1 class="display-4">{{ page.title }}</h1>
- {{ content }}
-</div>
+<article class="case">
+  <header style="--bg:{{ page.bg | default: '#a5dcd8' }};--fg:{{ page.fg | default: '#0b2230' }}">
+    <p class="back"><a href="/projects/">All projects</a></p>
+    <h1>{{ page.title }}</h1>
+    <p class="lede">{{ page.summary }}</p>
+    <dl>{% if page.role %}<div><dt>Role</dt><dd>{{ page.role }}</dd></div>{% endif %}{% if page.when %}<div><dt>When</dt><dd>{{ page.when }}</dd></div>{% endif %}<div><dt>Built with</dt><dd>{{ page.labels | join: ", " }}</dd></div></dl>
+    {% if page.links %}<p class="act">{% for l in page.links %}<a class="btn{% unless forloop.first %} line{% endunless %}" href="{{ l.url }}">{{ l.name }}</a>{% endfor %}</p>{% endif %}
+  </header>
+  {% if page.hero %}<img class="wide" src="{{ page.hero }}" alt="{{ page.heroalt }}">{% endif %}
+  <div class="prose">{{ content }}</div>
+</article>

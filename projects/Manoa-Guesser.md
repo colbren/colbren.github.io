@@ -1,6 +1,14 @@
 ---
 layout: project
 type: project
+order: 7
+when: Nov – Dec 2025
+role: Game page and map integration
+bg: "#0e4d68"
+fg: "#ffffff"
+links:
+  - { name: Play it, url: "https://manoa-guesser.vercel.app/" }
+  - { name: Source code, url: "https://github.com/manoa-guesser/manoa-guesser" }
 image: img/manoa.jpg
 title: "Manoa Guesser"
 date: 2025-12-15

@@ -1,245 +1,43 @@
 ---
 title: Resume
-layout: home
+layout: site
+description: Resume of Colbren Fujimoto, robotics and software engineer. MEng EECS at UC Berkeley, graduating May 2027.
 ---
-
-<div style="background-color: var(--tf-page-bg-color)" class="bg-gradient py-3">
-  <div class="container">
-
-    <div class="row">
-      <div class="col">
-        <h1 class="display-4 text-center">{{ site.data.bio.basics.name }}</h1>
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="col">
-        {% capture url %}{{ site.data.bio.basics.website }}{% endcapture %}
-        {% capture label %}{{ site.data.bio.basics.website | remove: "http://" | remove: "https://" }}{% endcapture %}
-        <p class="mb-1">{% include about/social.html url=url name='house' label=label %} </p>
-
-        {% capture url %}mailto:{{ site.data.bio.basics.email }}{% endcapture %}
-        {% capture label %}{{ site.data.bio.basics.email }}{% endcapture %}
-        <p class="mb-1">{% include about/social.html url=url name='envelope' label=label %}</p>
-
-        {% for profile in site.data.bio.basics.profiles %}
-          {% capture url %}{{ profile.url }}{% endcapture %}
-          {% capture name %}{{ profile.network | downcase }}{% endcapture %}
-          {% capture label %}{{ profile.username }}{% endcapture %}
-          <p class="mb-1">{% include about/social.html url=url name=name label=label %}</p>
-        {% endfor %}
-      </div>
-      <div class="col">
-        <p class="mb-1 text-end">{{ site.data.bio.basics.location.address }}</p>
-        <p class="mb-1 text-end">{{ site.data.bio.basics.location.city }}, {{ site.data.bio.basics.location.region }} {{ site.data.bio.basics.location.postalCode }} {{ site.data.bio.basics.location.countryCode }}</p>
-        <p class="mb-1 text-end">{{ site.data.bio.basics.phone }}</p>
-      </div>
-    </div>
-
-    <div class="row pt-4 align-items-center">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">Interests</h1>
-      </div>
-      <div class="col-lg-9">
-        <p class="m-0">
-          {% for entry in site.data.bio.interests %}
-          {{ entry.name }}
-          <!-- Unfortunately the following must all be on a single line so that there are no spaces before the commas. -->
-          {% if entry.keywords and entry.keywords.size > 0 %}({% for keyword in entry.keywords %}{{ keyword }}{% if forloop.last != true %},{% endif %}{% endfor %}){% endif %}{% if forloop.last != true %}, {% endif %}
-          {% endfor %}
-        </p>
-      </div>
-    </div>
-
-    {% if site.data.bio.skills %}
-    <div class="row pt-4 align-items-center">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">Skills</h1>
-      </div>
-      <div class="col-lg-9">
-        {% for entry in site.data.bio.skills %}
-          <p class="m-0">
-            <b>{{ entry.name }}:</b>
-              {% for keyword in entry.keywords %}
-                {{ keyword }}{% if forloop.last != true %}, {% endif %}
-              {% endfor %}
-          </p>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
-    {% if site.data.bio.education %}
-    <div class="row pt-4 align-items-start">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">Education</h1>
-      </div>
-      <div class="col-lg-9">
-        {% for entry in site.data.bio.education %}
-          <div class="row mb-3">
-            <div class="col-9">
-              <p class="m-0"><b>{{ entry.institution }}</b></p>
-              <p class="m-0">{{ entry.studyType }}, {{ entry.area }}</p>
-              {% if entry.courses %}
-                <ul>
-                  {% for course in entry.courses %}
-                    <li>{{ course }}</li>
-                  {% endfor %}
-                </ul>
-              {% endif %}
-            </div>
-          <div class="col-3">
-            <p class="m-0 text-end">
-              {% if entry.startDate %}
-                {{ entry.startDate | slice: 0,4 }}
-              {% endif %}
-              {% if entry.startDate and entry.startDate != '' and entry.endDate and entry.endDate != '' %}
-              -
-              {% endif %}
-              {% if entry.endDate %}
-                {% if entry.endDate != "Present" %}
-                  {{ entry.endDate | slice: 0,4 }}
-                {% else %}
-                  {{ entry.endDate }}
-                {% endif %}
-              {% endif %}
-            </p>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
-    {% if site.data.bio.work %}
-    <div class="row pt-4 align-items-start">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">Work</h1>
-      </div>
-      <div class="col-lg-9">
-        {% for entry in site.data.bio.work %}
-          <div class="row mb-3">
-            <div class="col-9">
-              <p class="mb-0"><b>{{ entry.position }}, {{ entry.company }}</b></p>
-              <p class="mb-0"><a href="{{ entry.website }}">{{ entry.website | remove: "http://" | remove: "https://" }}</a></p>
-              <p class="mb-0">{{ entry.summary }}</p>
-              {% if entry.highlights %}
-                <ul>
-                  {% for highlight in entry.highlights %}
-                    <li>{{ highlight }}</li>
-                  {% endfor %}
-                </ul>
-              {% endif %}
-            </div>
-            <div class="col-3">
-              <p class="m-0 text-end">
-                {% if entry.startDate %}
-                  {{ entry.startDate | slice: 0,4 }}
-                {% endif %}
-                {% if entry.startDate and entry.startDate != '' and entry.endDate and entry.endDate != '' %}
-                -
-                {% endif %}
-                {% if entry.endDate %}
-                {% if entry.endDate != "Present" %}
-                  {{ entry.endDate | slice: 0,4 }}
-                {% else %}
-                  {{ entry.endDate }}
-                {% endif %}
-              {% endif %}
-              </p>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
-    {% if site.data.bio.volunteer %}
-      <div class="row pt-4 align-items-start">
-        <div class="col-lg-3">
-          <h1 class="display-6 text-start m-0">Activities</h1>
-        </div>
-        <div class="col-lg-9">
-          {% for entry in site.data.bio.volunteer %}
-          <div class="row mb-3">
-            <div class="col-9">
-              <p class="mb-0"><b>{{ entry.position }}{% if entry.organization %}, {{ entry.organization }}{% endif %}</b></p>
-              <p class="mb-0"><a href="{{ entry.website }}">{{ entry.website | remove: "http://" | remove: "https://" }}</a></p>
-              <p class="mb-0">{{ entry.summary }}</p>
-              {% if entry.highlights %}
-                <ul>
-                {% for highlight in entry.highlights %}
-                  <li>{{ highlight }}</li>
-                {% endfor %}
-              </ul>
-              {% endif %}
-            </div>
-            <div class="col-3">
-              <p class="m-0 text-end">
-                {% if entry.startDate %}
-                  {{ entry.startDate | slice: 0,4 }}
-                {% endif %}
-                {% if entry.startDate and entry.startDate != '' and entry.endDate and entry.endDate != '' %}
-                -
-                {% endif %}
-                {% if entry.endDate %}
-                  {% if entry.endDate != "Present" %}
-                    {{ entry.endDate | slice: 0,4 }}
-                  {% else %}
-                    {{ entry.endDate }}
-                  {% endif %}
-                {% endif %}
-              </p>
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    {% endif %}
-
-    {% if site.data.bio.awards %}
-    <div class="row pt-4 align-items-start">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">Awards</h1>
-      </div>
-
-      <div class="col-lg-9">
-      {% for entry in site.data.bio.awards %}
-        <div class="row mb-3">
-          <div class="col-9">
-            <p class="mb-0">
-              <b>{{ entry.title }}</b>, {{ entry.awarder }}
-            </p>
-            <p class="mb-0">{{ entry.summary }}</p>
-          </div>
-          <div class="col-3">
-            <p class="m-0 text-end">
-              {{ entry.date}}
-            </p>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-
-    {% if site.data.bio.references %}
-    <div class="row pt-4 align-items-center">
-      <div class="col-lg-3">
-        <h1 class="display-6 text-start m-0">References</h1>
-      </div>
-
-      <div class="col-lg-9">
-        <p class="m-0">
-          {% for entry in site.data.bio.references %}
-            {{ entry.name }}
-            {% if entry.reference and entry.reference.size > 0 %}
-              <em>{{ entry.reference }}</em>
-            {% endif %}
-          {% endfor %}
-        </p>
-      </div>
-    </div>
-    {% endif %}
-  </div>
-</div>
+<article class="cv">
+  <header><h1>Colbren Fujimoto</h1><p>Berkeley, CA. <a href="mailto:colbren@berkeley.edu">colbren@berkeley.edu</a>, <a href="https://www.linkedin.com/in/colbren">linkedin.com/in/colbren</a>, <a href="https://github.com/colbren">github.com/colbren</a></p><button type="button" class="btn" onclick="print()">Print or save as PDF</button></header>
+  <section><h2>Education</h2>
+    <div class="job"><h3>University of California, Berkeley</h3><span>Expected May 2027</span><p>MEng, Electrical Engineering and Computer Sciences. Coursework: Computer Vision, Robotics</p></div>
+    <div class="job"><h3>University of Hawaiʻi at Mānoa</h3><span>Aug 2023 – May 2026</span><p>BS, Computer Engineering, summa cum laude. GPA 3.91/4.0</p></div>
+  </section>
+  <section><h2>Experience</h2>
+    <div class="job"><h3>Autolane, software developer (MEng industry capstone)</h3><span>Sept 2026 – present</span><ul>
+      <li>Built a discrete-event simulator in Python that replays real deliveries to test dispatch changes before they reach customers</li>
+      <li>Co-developed a shared-fleet dispatch policy and compared it with the current one in simulation</li>
+      <li>Designed the perception and navigation stack (ROS2, Nav2, YOLO, lidar) for a curb-to-door delivery robot</li></ul></div>
+    <div class="job"><h3>Hawaiʻi Space Flight Laboratory, satellite software engineer</h3><span>Nov 2024 – Jul 2026</span><ul>
+      <li>Wrote embedded C/C++ software and hardware test programs for NASA-contracted CubeSats, covering power, attitude control, radio and onboard computers over UART, I2C, CAN, SLIP and CCSDS</li>
+      <li>Built middleware connecting mission control software (YAMCS) to spacecraft radios through GNU Radio and SatNOGS, streaming live telemetry and routing commands over UDP</li>
+      <li>Localized a 4-robot swarm to within 10 cm and 10° by fusing UWB and IMU data with an extended Kalman filter, giving the lab a low-cost testbed for satellite formation control</li></ul></div>
+    <div class="job"><h3>Robotic Space Exploration, GNC lead software developer (Mars rover team)</h3><span>Nov 2023 – May 2026</span><ul>
+      <li>Led 20 developers building navigation, perception and operator software for a rover that placed 27th of 116 teams at the 2026 University Rover Challenge</li>
+      <li>Cut rover position error from about 3 m to about 10 cm by fusing RTK-GNSS, IMU and wheel odometry</li>
+      <li>Raised exploration coverage by 40%+ with a ROS2 Nav2 stack for SLAM, path planning and obstacle avoidance</li>
+      <li>Detected objects and ArUco markers in real time at 90%+ accuracy using YOLO and a ZED 2i stereo camera</li></ul></div>
+    <div class="job"><h3>University of Hawaiʻi at Mānoa, AI research assistant</h3><span>Jan 2025 – May 2026</span><ul>
+      <li>Created an image editing pipeline that finds and inpaints location cues, making photos harder for multimodal AI models to geolocate; the work became part of GeoCloak</li>
+      <li>Combined TokenSHAP and PixelSHAP into one framework that scores how much each text token and image region drives a vision-language model’s answer</li></ul></div>
+  </section>
+  <section><h2>Projects</h2>
+    <div class="job"><h3><a href="https://worldwalk-4dp.pages.dev">WorldWalk</a>, 360° panorama travel</h3><span>Nov – Dec 2026</span><p>Wrote the first working version of an app that carries users between cities through look-alike street panoramas (PyTorch, DINOv2, FastAPI, WebGL). A team of 5 grew it to 1,836 panoramas in 54 cities.</p></div>
+    <div class="job"><h3><a href="https://skyscraper-robotics.github.io">Skyscraper</a>, tower-building robot arm</h3><span>Fall 2026</span><p>On a team of 4, programmed a UR7e arm (ROS2, MoveIt 2) to find scattered blocks and stack them 8 layers high with 3.75 mm of clearance. Wrote a SAM 2 add-on that reduces hand-tuning of color thresholds.</p></div>
+    <div class="job"><h3><a href="/projects/GroundStation.html">Satellite ground station scheduler</a></h3><span>May – Jul 2026</span><p>Built a full-stack app (React, Django REST Framework, SQLite) that predicts satellite passes from orbit data, schedules ground stations and radios, and shows live telemetry.</p></div>
+    <div class="job"><h3><a href="/projects/Manoa-Guesser.html">Manoa Guesser</a>, campus location game</h3><span>Nov – Dec 2025</span><p>Deployed a game that scores how closely players place campus photos on a map (Next.js, TypeScript, PostgreSQL).</p></div>
+  </section>
+  <section><h2>Papers</h2>
+    <p>H. Xu, C. Iha, <b>C. Fujimoto</b>, et al. <a href="https://arxiv.org/abs/2611.26987">GeoCloak: Defending Against Geolocation Reasoning in Multimodal Language Models via Perceptual Image Editing</a>. arXiv preprint, 2026.</p>
+    <p><b>C. Fujimoto</b>, S. Ginoza, Y. Ben Gershom. <a href="https://digitalcommons.usu.edu/smallsat/2025/all2025/73/">Robot Swarm: A Test Platform for Spacecraft Formations</a>. Small Satellite Conference, 2025.</p>
+  </section>
+  <section><h2>Skills</h2>
+    <p><b>Languages:</b> Python, C++, C, TypeScript, JavaScript</p><p><b>Robotics and ML:</b> ROS2, Nav2, MoveIt 2, PyTorch, OpenCV, pandas, NumPy</p><p><b>Web and infrastructure:</b> React, Next.js, Django, FastAPI, REST APIs, PostgreSQL, SQLite, Docker, Linux, Git</p>
+  </section>
+</article>

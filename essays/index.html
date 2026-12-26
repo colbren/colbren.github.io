@@ -1,10 +1,4 @@
 ---
-title: Essays
-layout: site
-description: Essays by Colbren Fujimoto on software engineering.
+sitemap: false
 ---
-<section class="listing">
-  <h1>Essays</h1><p class="lede">Written while learning software engineering at the University of Hawaiʻi.</p>
-  <ul>{% assign items = site.pages | where: "type", "essay" | sort: "date" | reverse %}{% for p in items %}
-  <li><a href="{{ p.url }}"><h2>{{ p.title }}</h2><p>{% assign bits = p.content | markdownify | split: '<p' %}{{ bits[1] | prepend: '<p' | strip_html | truncatewords: 22 }}</p><span>{{ p.date | date: "%b %Y" }}</span></a></li>{% endfor %}</ul>
-</section>
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Research | Colbren Fujimoto</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/research/"><link rel="canonical" href="/research/"><p><a href="/research/">Research</a></p></html>

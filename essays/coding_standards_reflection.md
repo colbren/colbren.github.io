@@ -3,13 +3,13 @@ layout: essay
 type: essay
 title: "Coding Standards: The Unspoken Language of Software Quality"
 date: 2025-09-24
-published: True
 labels:
   - Reflection
   - ESLint
   - VSCode
   - Coding Standards
   - Software Engineering
+published: false
 ---
 
 ## Coding Standards

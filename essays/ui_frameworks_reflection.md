@@ -3,7 +3,6 @@ layout: essay
 type: essay
 title: "Frameworks as Architecture: UI Design"
 date: 2025-10-8
-published: True
 labels:
   - Reflection
   - HTML
@@ -11,6 +10,7 @@ labels:
   - UI Frameworks
   - Bootstrap 5
   - Software Engineering
+published: false
 ---
 
 ## First Impressions of UI Frameworks

@@ -3,11 +3,11 @@ layout: essay
 type: essay
 title: "Reflection on Effort Estimation and Tracking"
 date: 2025-12-13
-published: True
 labels:
   - Reflection
   - Effort Estimation
   - Final Project
+published: false
 ---
 
 <img width="750px" class="rounded float-start pe-4" src="../img/estimation-process-techniques.png">

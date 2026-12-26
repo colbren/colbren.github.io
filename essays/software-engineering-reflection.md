@@ -3,11 +3,11 @@ layout: essay
 type: essay
 title: "From Code to Craft: Learning What Software Engineering Really Means"
 date: 2025-12-15
-published: True
 labels:
   - Software Engineering
   - Reflection
   - Learning
+published: false
 ---
 
 <img width="750px" class="rounded float-start pe-4" src="../img/software_engineering.png">

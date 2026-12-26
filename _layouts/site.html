@@ -33,7 +33,7 @@
     <button type="button" data-menu aria-expanded="false" aria-controls="menu"{% if here[1] == 'projects' %} aria-current="true"{% endif %}>Projects</button>
     <a href="/experience/"{% if here[1] == 'experience' %} aria-current="page"{% endif %}>Experience</a>
     <a href="/research/"{% if here[1] == 'research' %} aria-current="page"{% endif %}>Research</a>
-    <a href="/about/"{% if here[1] == 'about' or here[1] == 'essays' %} aria-current="page"{% endif %}>About</a>
+    <a href="/about/"{% if here[1] == 'about' %} aria-current="page"{% endif %}>About</a>
     <a href="/resume.html"{% if page.url == '/resume.html' %} aria-current="page"{% endif %}>Resume</a>
   </nav>
   <a class="btn small" href="mailto:colbren@berkeley.edu">Email me</a>
@@ -52,7 +52,7 @@
   <p class="mail"><a href="mailto:colbren@berkeley.edu">colbren@berkeley.edu</a></p>
   <div class="cols">
     <ul>{% for w in site.data.work %}<li><a href="{{ w.url }}">{{ w.name }}</a></li>{% endfor %}</ul>
-    <ul><li><a href="/projects/">All projects</a></li><li><a href="/experience/">Experience</a></li><li><a href="/research/">Research</a></li><li><a href="/about/">About</a></li><li><a href="/essays/">Essays</a></li></ul>
+    <ul><li><a href="/projects/">All projects</a></li><li><a href="/experience/">Experience</a></li><li><a href="/research/">Research</a></li><li><a href="/about/">About</a></li></ul>
     <ul><li><a href="/resume.html">Resume</a></li><li><a href="https://www.linkedin.com/in/colbren">LinkedIn</a></li><li><a href="https://github.com/colbren">GitHub</a></li></ul>
   </div>
   <p class="fine">{{ page.credits }}{% if page.scene and page.scene != 'pano' %} 3D scenes run live in your browser.{% endif %}</p>

@@ -3,11 +3,11 @@ layout: essay
 type: essay
 title: "Thinking First, Prompting Second: My Experience with AI in ICS 314"
 date: 2025-12-13
-published: True
 labels:
   - Reflection
   - AI
   - Learning
+published: false
 ---
 
 <img width="750px" class="rounded float-start pe-4" src="../img/ai.jpg">

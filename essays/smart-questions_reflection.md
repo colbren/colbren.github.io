@@ -3,10 +3,10 @@ layout: essay
 type: essay
 title: "Ask Smart: A Key for Success"
 date: 2025-09-10
-published: True
 labels:
   - SMART Questions
   - Reflection
+published: false
 ---
 
 ## Why Smart Questions Matter

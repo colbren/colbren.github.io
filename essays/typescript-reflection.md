@@ -3,10 +3,10 @@ layout: essay
 type: essay
 title: "From C++ and Python to TypeScript: First Impressions of a New Language"
 date: 2025-09-03
-published: True
 labels:
   - Typescript
   - Reflection
+published: false
 ---
 
 ## Discovering TypeScript

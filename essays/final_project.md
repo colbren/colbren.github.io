@@ -3,10 +3,10 @@ layout: essay
 type: essay
 title: "Final Project Extra Credit"
 date: 2025-11-04
-published: False
 labels:
   - Software Engineering
   - Nextjs
+published: false
 ---
 
 ## Overview

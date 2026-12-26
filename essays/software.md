@@ -3,11 +3,11 @@ layout: essay
 type: essay
 title: "Building My Software Toolbox"
 date: 2025-09-09
-published: True
 labels:
   - Software
   - Interests
   - Experience
+published: false
 ---
 
 ## Learning About the World of Software Engineering

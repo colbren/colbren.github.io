@@ -3,12 +3,12 @@ layout: essay
 type: essay
 title: "Finding Shortcuts: How Design Patterns Shaped My Final Project"
 date: 2025-12-02
-published: True
 labels:
   - Reflection
   - Design Patterns
   - Code Organization
   - Application Design
+published: false
 ---
 
 ## Finding the Paths in the Maze

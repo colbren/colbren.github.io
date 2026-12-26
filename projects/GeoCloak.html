@@ -4,6 +4,7 @@ type: project
 order: 6
 work: geocloak
 scene: geo
+also: figs
 tone: dark
 title: GeoCloak
 date: 2025-05-16
@@ -11,7 +12,7 @@ when: Jan 2025 – 2026
 summary: Finds the clues that let AI models work out where a photo was taken, then edits them out.
 sections: [{ id: see, name: The clues }, { id: how, name: How it works }, { id: spec, name: Paper }]
 links: [{ name: Paper on arXiv, url: "https://arxiv.org/abs/2611.26987" }]
-credits: "The peg map is an illustration of the idea, not measured output."
+credits: "The peg map and the three sample edits are illustrations, not measured output."
 ---
 <section class="flight" data-flight id="see" data-tone="dark" style="--len:760vh"><div class="pin shade">
   <div class="hero-pic"><img src="/assets/img/still/geocloak-h.jpg" alt=""></div><div class="gl" data-geo aria-hidden="true"></div>
@@ -23,9 +24,9 @@ credits: "The peg map is an illustration of the idea, not measured output."
   <div class="beat" data-beat=".84,1"><h2>Edit out only what matters</h2><p>Hide the strongest clues, leave the rest of the photo alone, and the model is left guessing.</p></div>
 </div></section><section class="sec" data-tone="light"><p class="say" data-rise>People share photos without a location all the time. A model that can reason about flags, signs and rooflines can often work it out anyway.</p></section>
 <section class="sec" id="how" data-tone="light" style="padding-top:0"><h2 data-lines>Measure, then edit</h2><div class="steps three">
-  <div data-rise><h3>Split</h3><p>SAM 2 separates the image into regions, and DINO describes each one.</p></div>
-  <div data-rise style="--n:1"><h3>Score</h3><p>PixelSHAP hides regions in different combinations and measures how much each one moves the model’s answer.</p></div>
-  <div data-rise style="--n:2"><h3>Edit</h3><p>The riskiest regions are blurred, inpainted or swapped, and the model is asked again to check that it worked.</p></div></div></section>
+  <div data-rise><canvas class="fig" data-fig="split" aria-hidden="true"></canvas><h3>Split</h3><p>SAM 2 separates the image into regions, and DINO describes each one.</p></div>
+  <div data-rise style="--n:1"><canvas class="fig" data-fig="weigh" aria-hidden="true"></canvas><h3>Score</h3><p>PixelSHAP hides regions in different combinations and measures how much each one moves the model’s answer.</p></div>
+  <div data-rise style="--n:2"><canvas class="fig" data-fig="edit" aria-hidden="true"></canvas><h3>Edit</h3><p>The riskiest regions are blurred, inpainted or swapped, and the model is asked again to check that it worked.</p></div></div></section>
 <section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><h2 class="mid" data-rise>On arXiv, 2026</h2><dl class="spec" data-rise>
   <div><dt>Paper</dt><dd><a href="https://arxiv.org/abs/2611.26987">GeoCloak: Defending Against Geolocation Reasoning in Multimodal Language Models via Perceptual Image Editing</a></dd></div><div><dt>Authors</dt><dd>H. Xu, C. Iha, C. Fujimoto, et al.</dd></div><div><dt>My part</dt><dd>AI research assistant at the University of Hawaiʻi. Built the pipeline that finds and inpaints location clues.</dd></div><div><dt>Built with</dt><dd>Python, PyTorch, SAM 2, DINO, PixelSHAP</dd></div></dl></div></section>
 <section class="sec" id="writeup" data-tone="light" style="padding-top:0"><details class="write"><summary>Full write-up</summary><div class="prose">{% capture w %}

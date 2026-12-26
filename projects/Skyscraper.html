@@ -4,6 +4,7 @@ type: project
 order: 4
 work: skyscraper
 scene: arm
+also: figs
 tone: dark
 title: Skyscraper
 date: 2026-12-12
@@ -23,8 +24,8 @@ credits: "UR5e arm model by Universal Robots, BSD-3-Clause. The project used a U
 </div></section>
 <section class="role" id="real" data-tone="dark"><div class="m"><video data-loop muted loop playsinline preload="none" controls poster="/assets/img/skyscraper-poster.webp"><source src="/assets/video/skyscraper.mp4" type="video/mp4"></video></div><div class="w"><h2 data-rise>The real one</h2><div class="body" data-rise style="margin-top:26px"><p>One service call starts it. The UR7e finds red and green blocks lying anywhere on the table, builds the tower on its own, then sweeps through the base.</p></div></div></section>
 <section class="sec" id="why" data-tone="light"><h2 data-lines>Small errors stack up too</h2><div class="steps three">
-  <div data-rise><h3>A close-up before every pick</h3><p>The biggest misses were blocks near the edge of the camera’s view. Moving straight over the block cut depth noise about 3.3 times.</p></div>
-  <div data-rise style="--n:1"><h3>A fresh look before every place</h3><p>The arm finds the blocks already stacked and lines the next one up with them.</p></div>
-  <div data-rise style="--n:2"><h3>Slow, straight and from above</h3><p>Big moves happen over the tower. The last 5 cm is always a slow vertical line.</p></div></div></section>
+  <div data-rise><canvas class="fig" data-fig="look" aria-hidden="true"></canvas><h3>A close-up before every pick</h3><p>The biggest misses were blocks near the edge of the camera’s view. Moving straight over the block cut depth noise about 3.3 times.</p></div>
+  <div data-rise style="--n:1"><canvas class="fig" data-fig="place" aria-hidden="true"></canvas><h3>A fresh look before every place</h3><p>The arm finds the blocks already stacked and lines the next one up with them.</p></div>
+  <div data-rise style="--n:2"><canvas class="fig" data-fig="slow" aria-hidden="true"></canvas><h3>Slow, straight and from above</h3><p>Big moves happen over the tower. The last 5 cm is always a slow vertical line.</p></div></div></section>
 <section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><div><h2 class="mid" data-rise>My add-on: SAM&nbsp;2 finds the blocks</h2><div class="body" data-rise style="margin-top:24px"><p>Color thresholds break when the light changes, and tuning them by hand is slow. I added segmentation with SAM 2, which cuts how much of that tuning is needed.</p></div></div><dl class="spec" data-rise>
   <div><dt>Team</dt><dd>Four people, UC Berkeley, fall 2026</dd></div><div><dt>Arm</dt><dd>Universal Robots UR7e</dd></div><div><dt>Camera</dt><dd>Intel RealSense depth camera on the wrist, median of 10 frames</dd></div><div><dt>Blocks</dt><dd>75 × 25 × 14 mm, two per layer, crossed</dd></div><div><dt>Tower</dt><dd>16 blocks, 8 layers, 112 mm</dd></div><div><dt>Software</dt><dd>ROS2, MoveIt 2, Python, SAM 2</dd></div></dl></div></section>

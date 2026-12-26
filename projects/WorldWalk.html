@@ -4,7 +4,7 @@ type: project
 order: 1
 work: worldwalk
 scene: walk
-also: pano
+also: pano figs
 tone: dark
 title: WorldWalk
 date: 2026-12-10
@@ -41,10 +41,10 @@ credits: "Panoramas by stephenaquino, massyucream, toyofujita, mapconcierge and 
 <section class="sec" id="how" data-tone="light">
   <h2 data-lines>From 1,836 panoramas to one trip</h2>
   <div class="steps">
-    <div data-rise><h3>Collect</h3><p>360° Mapillary photos taken near landmarks in 54 cities, kept only if they pass quality checks.</p></div>
-    <div data-rise style="--n:1"><h3>Describe</h3><p>CLIP looks at 12 views of each panorama. DINOv2 describes what’s at each of 45 headings.</p></div>
-    <div data-rise style="--n:2"><h3>Score</h3><p>Every pair of panoramas is compared along a 24° strip, by pixels and by content. That gives 97,308 possible crossings.</p></div>
-    <div data-rise style="--n:3"><h3>Plan</h3><p>Dynamic programming picks the cheapest chain of crossings between your two cities.</p></div>
+    <div data-rise><canvas class="fig" data-fig="collect" aria-hidden="true"></canvas><h3>Collect</h3><p>360° Mapillary photos taken near landmarks in 54 cities, kept only if they pass quality checks.</p></div>
+    <div data-rise style="--n:1"><canvas class="fig" data-fig="describe" aria-hidden="true"></canvas><h3>Describe</h3><p>CLIP looks at 12 views of each panorama. DINOv2 describes what’s at each of 45 headings.</p></div>
+    <div data-rise style="--n:2"><canvas class="fig" data-fig="score" aria-hidden="true"></canvas><h3>Score</h3><p>Every pair of panoramas is compared along a 24° strip, by pixels and by content. That gives 97,308 possible crossings.</p></div>
+    <div data-rise style="--n:3"><canvas class="fig" data-fig="plan" aria-hidden="true"></canvas><h3>Plan</h3><p>Dynamic programming picks the cheapest chain of crossings between your two cities.</p></div>
   </div>
 </section>
 <section class="full strip" data-tone="dark" aria-label="Another trip, from Paris through Vienna and Budapest to Istanbul"><div></div><p>Paris to Istanbul, by way of Vienna and Budapest</p></section>

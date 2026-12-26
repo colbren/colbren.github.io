@@ -4,7 +4,7 @@ type: project
 order: 3
 work: groundstation
 scene: dish
-also: orbit
+also: orbit figs
 tone: dark
 title: Ground station scheduler
 date: 2026-07-01
@@ -13,20 +13,20 @@ summary: Predict satellite passes, book antennas and radios, and watch live tele
 sections: [{ id: see, name: A pass }, { id: live, name: Live schedule }, { id: how, name: What it does }, { id: spec, name: Details }]
 credits: "The schedule on this page is a small demo written for this site with made-up satellites, not the app itself. The antenna scene is an illustration. Earth textures by Solar System Scope, CC BY 4.0."
 ---
-<section class="flight" data-flight id="see" data-tone="dark" style="--len:680vh"><div class="pin shade">
+<section class="flight" data-flight id="see" data-tone="dark" style="--len:640vh"><div class="pin shade">
   <div class="hero-pic"><img src="/assets/img/still/groundstation-h.jpg" alt=""></div><div class="gl" data-dish aria-hidden="true"></div>
   <div class="beat" data-beat="0,.15"><h1>Ground station scheduler</h1><p>A web app that decides which antenna listens to which satellite, and when.</p></div>
   <div class="beat" data-beat=".2,.4"><h2>It’s only up for minutes</h2><p>A satellite in low orbit crosses the sky and is gone. The app works out from orbit data when each one will rise, and how high it will climb.</p></div>
   <div class="beat" data-beat=".45,.63"><h2>Listen while it lasts</h2><p>During a pass, telemetry streams down live and commands go up.</p></div>
-  <div class="beat" data-beat=".69,.88"><h2>Two at once?</h2><p>An antenna can follow only one. The app books ground stations and radios so that no two satellites want the same dish.</p></div>
+  <div class="beat" data-beat=".69,1"><h2>Two at once?</h2><p>An antenna can follow only one. The app books ground stations and radios so that no two satellites want the same dish.</p></div>
 </div></section>
 <section class="flight" id="live" data-tone="dark" style="--len:100vh"><div class="pin shade">
   <div class="hero-pic fall" style="view-transition-name:none"><img src="/assets/img/still/orbits.jpg" alt="" loading="lazy"></div><div class="gl" data-orbits aria-hidden="true"></div>
   <div class="ops"><h2>Try the schedule</h2><p>Each bar is a satellite passing over one of six ground stations. An antenna can follow only one at a time, so filled bars are booked and outlined ones lost out. Pick any pass.</p><div class="gantt" data-gantt></div><p class="passinfo" data-passinfo aria-live="polite"></p></div>
 </div></section>
 <section class="sec" id="how" data-tone="light"><h2 data-lines>One screen for the whole pass</h2><div class="steps three">
-  <div data-rise><h3>Predict</h3><p>Works out from orbit data when each satellite will be above each ground station, and how high in the sky it gets.</p></div>
-  <div data-rise style="--n:1"><h3>Book</h3><p>Assigns ground stations and radios to those passes, so two satellites never want the same antenna at once.</p></div>
-  <div data-rise style="--n:2"><h3>Talk</h3><p>Streams telemetry down live during the pass and sends commands up.</p></div></div></section>
+  <div data-rise><canvas class="fig" data-fig="predict" aria-hidden="true"></canvas><h3>Predict</h3><p>Works out from orbit data when each satellite will be above each ground station, and how high in the sky it gets.</p></div>
+  <div data-rise style="--n:1"><canvas class="fig" data-fig="book" aria-hidden="true"></canvas><h3>Book</h3><p>Assigns ground stations and radios to those passes, so two satellites never want the same antenna at once.</p></div>
+  <div data-rise style="--n:2"><canvas class="fig" data-fig="talk" aria-hidden="true"></canvas><h3>Talk</h3><p>Streams telemetry down live during the pass and sends commands up.</p></div></div></section>
 <section class="sec" id="spec" data-tone="light" style="padding-top:0"><div class="two r"><h2 class="mid" data-rise>Full stack, front to back</h2><dl class="spec" data-rise>
   <div><dt>Interface</dt><dd>React, TypeScript</dd></div><div><dt>Backend</dt><dd>Django REST Framework, SQLite</dd></div><div><dt>Runs in</dt><dd>Docker</dd></div><div><dt>When</dt><dd>May – Jul 2026</dd></div><div><dt>Demo above</dt><dd>Simulated orbits over a turning Earth. Conflicts are settled with weighted interval scheduling, which picks the set of passes with the most contact time.</dd></div></dl></div></section>

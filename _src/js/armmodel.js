@@ -1,13 +1,16 @@
 // The UR arm with its gripper and wrist camera. Shared by the Skyscraper page and the home page.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { wrap } from './photo.js';
 
-export function makeArm(gltf, { TL }, world) {
+export function makeArm(gltf, { TL }, world, scans = null) {
   const M = THREE.MeshPhysicalMaterial, add = (g, m, x = 0, y = 0, z = 0, to = world) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
   // Arm: frames follow Universal Robots' published kinematics for this arm
   const frames = [[0, 0, .1625, 0, 0, 0], [0, 0, 0, 1.5707963, 0, 0], [-.425, 0, 0, 0, 0, 0], [-.3922, 0, .1333, 0, 0, 0], [0, -.0997, 0, 1.5707963, 0, 0], [0, .0996, 0, 1.5707963, Math.PI, Math.PI]];
   const mo = [[0, 0, 0, 0, 0, Math.PI], [0, 0, .138, Math.PI / 2, 0, -Math.PI / 2], [0, 0, .007, Math.PI / 2, 0, -Math.PI / 2], [0, 0, -.127, Math.PI / 2, 0, 0], [0, 0, -.0997, 0, 0, 0], [0, -.0005, -.0989, Math.PI / 2, 0, 0]];
   const mats = { JointGrey: new M({ color: 0x26282c, roughness: .46, metalness: .2, clearcoat: .25, clearcoatRoughness: .4 }), Black: new M({ color: 0x0a0a0b, roughness: .55 }), URBlue: new M({ color: 0x3f86b6, roughness: .34, clearcoat: .6, clearcoatRoughness: .25 }), LinkGrey: new M({ color: 0xb9bdc2, roughness: .3, metalness: .92, clearcoat: .15 }) };
+  // fine texture of moulded plastic and brushed tube, with handling marks
+  if (scans) { const d = (k, a) => `float a0=fbz(p.xy*${k}.+p.z*${k + 5}.);diffuseColor.rgb*=${(1 - a / 2).toFixed(2)}+${a}*a0;dRough=(a0-.5)*.3;`; wrap(mats.JointGrey, scans.concrete, { scale: 7, bump: .3, colour: 0, rough: .5, dirt: d(26, .35) }); wrap(mats.Black, scans.concrete, { scale: 9, bump: .3, colour: 0, rough: .5, dirt: d(31, .4) }); wrap(mats.URBlue, scans.paint, { scale: 5, bump: .15, colour: 0, rough: .6, dirt: d(22, .18) }); wrap(mats.LinkGrey, scans.paint, { scale: 1.5, bump: .05, colour: 0, rough: .7, dirt: d(18, .22) }); mats.LinkGrey.roughness = .42; mats.LinkGrey.clearcoat = 0; }
   const root = gltf.scene, names = ['shoulder', 'upperarm', 'forearm', 'wrist1', 'wrist2', 'wrist3'];
   root.traverse(o => { if (o.isMesh) { o.material = mats[o.material.name] || mats.LinkGrey; o.castShadow = o.receiveShadow = true; } });
   const arm = new THREE.Group(); arm.rotation.z = Math.PI; world.add(arm); arm.add(root.getObjectByName('base'));

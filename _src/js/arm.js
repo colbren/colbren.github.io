@@ -4,8 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { stage, scrub, track, beats, clamp, lerp, reduced, smooth } from './kit.js';
-import { studio, area, workshop } from './lux.js';
-import { woodTex, scuffTex } from './surfaces.js';
+import { area } from './lux.js';
+import { hdr, dome, light, scan, skin, wrap } from './photo.js';
 import { makeArm } from './armmodel.js';
 import D from './build.json';
 
@@ -14,30 +14,31 @@ if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 
 async function boot() {
   const s = stage(host, { shadows: 'soft', bloom: [.1, .5, .95], tone: 1.06 }), r = s.r;
-  const [gltf, raw] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/model/ur5e.glb'), fetch('/assets/model/build.bin').then(x => x.arrayBuffer())]);
+  const [gltf, raw, room, TB, PL, PT, CO] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/model/ur5e.glb'), fetch('/assets/model/build.bin').then(x => x.arrayBuffer()), hdr('shop'), scan('table'), scan('ply'), scan('paint'), scan('concrete')]);
   const bin = new Int16Array(raw), { N, F, TL, TW, H } = D, SQ = 16 * N, nq = (SQ + F) * 6;
   const joints = (i, out) => { const a = clamp(Math.floor(i), 0, SQ + F - 1), b = Math.min(a + 1, SQ + F - 1), t = clamp(i - a); for (let k = 0; k < 6; k++) out[k] = lerp(bin[a * 6 + k], bin[b * 6 + k], t) / 5000; return out; };
 
   const sc = new THREE.Scene(), bg = new THREE.Color(0x101114); sc.background = bg; sc.fog = new THREE.Fog(bg, 2.4, 7);
-  sc.environment = studio(r, { top: 0x3a3d42, low: 0x17130f, boxes: [{ p: [-6, 7, 4], s: [7, 5], k: 9, c: 0xfff3e2 }, { p: [8, 5, 2], s: [2.2, 9], k: 11, c: 0xe8f1ff }, { p: [0, 9, -5], s: [10, 2.4], k: 8 }, { p: [-9, 2, -4], s: [1.4, 8], k: 7, c: 0xdfeaff }] }); sc.environmentIntensity = .8;
+  // a machine shop, photographed in HDR: it lights the scene and stands behind it, out of focus
+  const TURN = .02; sc.environment = light(r, room, { turn: TURN, boxes: [{ p: [-6, 7, 4], s: [6, 4], k: 9, c: 0xffefd9 }, { p: [8, 5, 1], s: [1.6, 8], k: 7, c: 0xe3eeff }] }); sc.environmentIntensity = .5;
   const cam = new THREE.PerspectiveCamera(30, 1, .01, 20); const look3 = { ao: { r: .07, k: 1 }, dof: { f: 1, a: .01, m: .012 }, finish: { grain: .012, vig: .3, con: 1.1 } }; s.compose(sc, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 44 : 30; cam.updateProjectionMatrix(); });
-  const key = new THREE.DirectionalLight(0xfff0dc, 2.7); key.position.set(-1.1, 1.9, 1.25); key.target.position.set(.3, .2, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0002; key.shadow.normalBias = .002;
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.6); key.position.set(-1.1, 1.9, 1.25); key.target.position.set(.3, .2, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0002; key.shadow.normalBias = .002;
   Object.assign(key.shadow.camera, { left: -.75, right: .85, top: .85, bottom: -.75, near: .5, far: 4.5 }); area(key, 3.2); s.areas = [key]; sc.add(key, key.target);
   const rim = new THREE.DirectionalLight(0xcfe0ff, 1.1); rim.position.set(1.5, 1, -1.5); sc.add(rim);
   const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; sc.add(world); // robot frame is z-up
   const rb0 = (w, h, d, q) => new RoundedBoxGeometry(w, h, d, 4, q), M = THREE.MeshPhysicalMaterial, add = (g, m, x = 0, y = 0, z = 0, to = world) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
-  const wt = woodTex(), floor = add(rb0(1.9, 1.3, .045, .006), new M({ map: wt.map, bumpMap: wt.bump, bumpScale: 1.2, roughnessMap: wt.rough, roughness: 1, specularIntensity: .35, envMapIntensity: .55 }), .33, .02, -.0225); floor.castShadow = false;
+  const floor = add(rb0(1.9, 1.3, .045, .004), skin(TB, { rep: [1.5, 1.05], bump: 1.1, rough: .9, color: 0xd9cdc2, specularIntensity: .7 }), .33, .02, -.0225); floor.castShadow = false;
   // the room beyond the bench, far enough back to fall out of focus
-  const plateM = new M({ color: 0x9a9da1, metalness: 1, roughness: .38 }); add(rb0(.24, .24, .012, .003), plateM, 0, 0, .006); for (const [x, y] of [[.1, .1], [-.1, .1], [.1, -.1], [-.1, -.1]]) { const b = add(new THREE.CylinderGeometry(.0075, .0075, .008, 6), new M({ color: 0x24262a, metalness: .9, roughness: .4 }), x, y, .015); b.rotation.x = Math.PI / 2; }
-  const back = workshop(5.5); sc.add(back);
+  const plateM = wrap(new M({ color: 0x9a9da1, metalness: 1, roughness: .42 }), PT, { scale: 5, bump: .3, colour: 0, dirt: 'float z0=fbz(p.xy*30.);diffuseColor.rgb*=.75+.35*z0;dRough=(z0-.5)*.35;' }); add(rb0(.24, .24, .012, .003), plateM, 0, 0, .006); for (const [x, y] of [[.1, .1], [-.1, .1], [.1, -.1], [-.1, -.1]]) { const b = add(new THREE.CylinderGeometry(.0075, .0075, .008, 6), new M({ color: 0x24262a, metalness: .9, roughness: .4 }), x, y, .015); b.rotation.x = Math.PI / 2; }
+  const back = dome(room, { R: 5.5, turn: TURN, gain: .34, blur: .028, grade: 'c=c/(1.+c*.55);c*=vec3(1.04,.98,.9)*mix(.45,1.,smoothstep(-.5,.15,n.y));' }); sc.add(back);
   const tape = new M({ color: 0x6d3bd1, roughness: .7 }); for (const a of [0, Math.PI / 2]) { const t = add(new THREE.PlaneGeometry(.15, .018), tape, TW[0], TW[1], .0006); t.rotation.z = a + Math.PI / 4; t.castShadow = false; }
 
-  const { arm, links, fing, tip, cg, mats, T } = makeArm(gltf, D, world), rb = (w, h, d, q = .003) => new RoundedBoxGeometry(w, h, d, 3, q);
+  const { arm, links, fing, tip, cg, mats, T } = makeArm(gltf, D, world, { paint: PT, concrete: CO }), rb = (w, h, d, q = .003) => new RoundedBoxGeometry(w, h, d, 3, q);
   // What the camera sees
   const cone = new THREE.Mesh(new THREE.ConeGeometry(.17, .27, 4, 1, true), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { o: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float o;varying vec2 v;void main(){float e=abs(fract(v.x*4.)-.5)*2.;gl_FragColor=vec4(vec3(1.,.34,.12)*(.05+.5*pow(e,24.)+.6*smoothstep(.03,.0,v.y))*mix(.35,1.,v.y)*o,1.);}' })); cone.rotation.set(-Math.PI / 2, Math.PI / 4, 0); cone.scale.set(1, 1, .72); cone.position.z = .15; cg.add(cone);
   const line = new THREE.LineBasicMaterial({ color: 0xff4f1f, transparent: true, opacity: 0 }); const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.081, .031, .017)), line); world.add(box);
 
-  const wood = [['#b3261c', '#7d130d'], ['#1d7a44', '#0d4d29']].map(c => { const t = scuffTex(c); return new M({ map: t.map, bumpMap: t.bump, bumpScale: .5, roughness: .5, clearcoat: .22, clearcoatRoughness: .45 }); }), geo = rb(.075, .025, .014, .0012);
+  const wood = [0xb02a20, 0x1f8048].map(c => skin(PL, { rep: [.55, .3], tint: 0xffffff, color: new THREE.Color(c).multiplyScalar(2.5), bump: .8, rough: .85, clearcoat: .12, clearcoatRoughness: .5 })), geo = rb(.075, .025, .014, .0012);
   const blocks = D.blk.map((b, i) => add(geo, wood[b[3]]));
   // what the robot knows: an outline on every block it has found, and the tower it plans to build
   const eg = new THREE.EdgesGeometry(new THREE.BoxGeometry(.0762, .0262, .0152)), seenM = [], planM = []; D.blk.forEach((b, i) => { const m = new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, .5, .16), transparent: true, opacity: 0, depthWrite: false }), l = new THREE.LineSegments(eg, m); l.position.set(b[0], b[1], H / 2); l.rotation.z = b[2]; world.add(l); seenM.push(l); const q = D.slots[i], n = new THREE.Mesh(new THREE.BoxGeometry(.0745, .0245, .0136), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .3, .09), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })), e = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: new THREE.Color(1.8, .6, .2), transparent: true, opacity: 0, depthWrite: false })); n.position.set(q[0], q[1], q[2]); n.rotation.z = q[3]; n.add(e); world.add(n); planM.push([n, e]); });

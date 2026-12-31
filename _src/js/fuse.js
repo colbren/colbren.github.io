@@ -1,7 +1,7 @@
 // Research: how a robot finds itself indoors. One simulated lap, seen three ways: radio only, motion sensor only, and both through a Kalman filter.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { studio } from './lux.js';
+import { hdr, light, scan } from './photo.js';
 import { makeBot } from './botmodel.js';
 import { makeBench } from './bench.js';
 import { stage, scrub, track, beats, clamp, lerp, smooth, reduced } from './kit.js';
@@ -32,8 +32,8 @@ async function boot() {
   const D = lap(), at = (L, u) => { const f = clamp(u) * N, i = Math.min(N - 1, f | 0), k = f - i; return [lerp(L[i][0], L[i + 1][0], k), lerp(L[i][1], L[i + 1][1], k)]; };
   const s = stage(host, { shadows: 'soft', bloom: [.22, .5, .95], tone: 1.05 }), r = s.r, lab = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .01, 30);
   const look3 = { ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .012, vig: .3, con: 1.08 } }; s.compose(lab, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 46 : 32; cam.updateProjectionMatrix(); });
-  const room = studio(r, { top: 0x1c1f26, low: 0x050608, boxes: [{ p: [-5, 6, 3], s: [6, 4], k: 13, c: 0xfff1de }, { p: [7, 4, -1], s: [1.6, 8], k: 14, c: 0xd8e7ff }, { p: [0, 8, -4], s: [9, 1.6], k: 11 }, { p: [-8, 2, -5], s: [1.2, 6], k: 10, c: 0xbfd6ff }] }); lab.environment = room; lab.environmentIntensity = 1.05;
-  const B = makeBench(s, lab, cam, room, 1.05), M = THREE.MeshPhysicalMaterial;
+  const [photo, floor] = await Promise.all([hdr('lab'), scan('floor')]), TURN = .12, room = light(r, photo, { turn: TURN, boxes: [{ p: [-5, 6, 3], s: [5, 3.4], k: 11, c: 0xfff1de }, { p: [7, 4, -1], s: [1.4, 7], k: 9, c: 0xd8e7ff }] }); lab.environment = room; lab.environmentIntensity = 1.05;
+  const B = makeBench(s, lab, cam, room, 1.05, { photo, turn: TURN, floor }), M = THREE.MeshPhysicalMaterial;
 
   const bot = makeBot({ tower: true }), twin = bot.group.clone(true); lab.add(bot.group); B.mirror.add(twin); twin.traverse(o => { if (o.isMesh) o.castShadow = false; });
   s.moving = [{ get o() { return bot.group; }, r: .11, c: [0, .07, 0], floor: .002 }];
@@ -81,7 +81,7 @@ async function boot() {
     // close on the tower first, then up and back to see the whole lap
     const face = Math.PI / 2 + th + az - .18, nd = wide ? .44 : .6; c1.set(w[0] + Math.sin(face) * nd, .135 - ey * .03, w[1] + Math.cos(face) * nd); l1.set(w[0], .082, w[1]); const f = K.in(p); look.set(w[0] * f, .01, w[1] * f); c0.set(look.x + Math.sin(az) * Math.cos(el) * far, Math.sin(el) * far, look.z + Math.cos(az) * Math.cos(el) * far);
     const m = n * n * (3 - 2 * n); cam.position.lerpVectors(c0, c1, m); look.lerp(l1, Math.pow(m, .55)); cam.lookAt(look); cam.setViewOffset(s.w, s.h, wide ? -s.w * lerp(lerp(.175, .13, smooth(.74, .82, p)), .17, m) : 0, wide ? s.h * lerp(-.02, 0, m) : s.h * lerp(.13, .16, m), s.w, s.h); cam.updateMatrixWorld();
-    lab.environmentIntensity = lerp(1.05, .62, m); B.key.intensity = lerp(3.6, 2.5, m); B.back.intensity = lerp(1.4, .35, m);
+    lab.environmentIntensity = lerp(.42, .36, m); B.key.intensity = lerp(3.6, 2.5, m); B.back.intensity = lerp(1.4, .35, m);
     look3.dof.f = cam.position.distanceTo(look); look3.dof.a = lerp(.0025, .0065, m);
     for (const e of tags) { v.set(...pin[e.dataset.tag]).applyMatrix4(bot.group.matrixWorld).project(cam); e.style.opacity = smooth(.02, .06, p + (reduced ? 1 : 0) * .1) * (1 - smooth(.13, .17, p)); e.style.transform = `translate(${(v.x * .5 + .5) * s.w}px,${(-v.y * .5 + .5) * s.h}px)`; }
     say(p);

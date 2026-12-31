@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { stage, scrub, smooth, track, reduced, beats } from './kit.js';
-import { makeEarth, makeStars, makeCubeSat, orbitEnv } from './earth.js';
+import { makeEarth, makeStars, makeCubeSat, satScans, orbitEnv } from './earth.js';
 
 const host = document.querySelector('[data-orbit]');
 if (host) boot().catch(e => { console.warn('3D unavailable', e); host.classList.add('nogl'); });
@@ -9,10 +9,10 @@ async function boot() {
   const s = stage(host, { bloom: [.3, .6, .95], maxDpr: 2 });
   const far = new THREE.Scene(), near = new THREE.Scene();
   const cf = new THREE.PerspectiveCamera(34, 1, .01, 100), cn = new THREE.PerspectiveCamera(34, 1, .05, 100);
-  const [earth, stars] = await Promise.all([makeEarth(), makeStars()]);
+  const [earth, stars, scans] = await Promise.all([makeEarth(), makeStars(), satScans()]);
   far.add(stars, earth.group);
-  const sat = makeCubeSat({ inside: true }), tags = [...host.closest('[data-flight]').querySelectorAll('[data-part]')], fill = new THREE.PointLight(0xffe9d2, 0, 0, 1.6), v = new THREE.Vector3(), rig = new THREE.Group(); rig.add(sat.group); near.add(rig); s.moving = [{ get o() { return four.visible ? four : sat.group; }, r: 1e4 }];
-  const sun = new THREE.DirectionalLight(0xfff1de, 3.4); near.add(sun); const shine = new THREE.DirectionalLight(0x5d95ff, .9); near.add(shine, fill);
+  const sat = makeCubeSat({ inside: true, scans }), tags = [...host.closest('[data-flight]').querySelectorAll('[data-part]')], fill = new THREE.PointLight(0xffe9d2, 0, 0, 1.6), v = new THREE.Vector3(), rig = new THREE.Group(); rig.add(sat.group); near.add(rig); s.moving = [{ get o() { return four.visible ? four : sat.group; }, r: 1e4 }];
+  const sun = new THREE.DirectionalLight(0xfff1de, 3.4); near.add(sun); const shine = new THREE.DirectionalLight(0xb4c8ea, 1.3); near.add(shine, fill); const front = new THREE.DirectionalLight(0xe6ecf6, 1.5); front.position.set(3, 4, 7); near.add(front);
 
   // The satellite is drawn after the Earth, with its own depth range.
   const { RenderPass } = await import('three/addons/postprocessing/RenderPass.js');
@@ -27,7 +27,7 @@ async function boot() {
     ry: track([[0, -.75], [.33, -.42], [.46, -.3], [.62, .7], [1, 1.5]]), rx: track([[0, .32], [.33, .4], [.46, .46], [.62, .2], [1, .2]]), rz: track([[0, -.42], [.33, -.14], [.62, .3], [1, .5]])
   };
   // four of them flying in a diamond, with ranging links between
-  const DM = [[0, 1.25, 0], [1.7, 0, .5], [0, -1.25, -.2], [-1.7, 0, -.5]], four = new THREE.Group(), birds = DM.map((d, i) => { const c = makeCubeSat(); c.group.scale.setScalar(.27); four.add(c.group); return c.group; }), pr = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], lg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)).setAttribute('k', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => i % 2), 1)), lm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, o: { value: 0 } }, vertexShader: 'attribute float k;varying float K;void main(){K=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,o;varying float K;void main(){float w=fract(t*.45),p=exp(-pow((K-w)*13.,2.))+exp(-pow((K-1.+w)*13.,2.));gl_FragColor=vec4(vec3(1.,.42,.16)*(.3+2.6*p)*o,1.);}' }), links = new THREE.LineSegments(lg, lm); links.frustumCulled = false; four.add(links); four.visible = false; near.add(four);
+  const DM = [[0, 1.25, 0], [1.7, 0, .5], [0, -1.25, -.2], [-1.7, 0, -.5]], four = new THREE.Group(), birds = DM.map((d, i) => { const c = makeCubeSat({ scans }); c.group.scale.setScalar(.27); four.add(c.group); return c.group; }), pr = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], lg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)).setAttribute('k', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => i % 2), 1)), lm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, o: { value: 0 } }, vertexShader: 'attribute float k;varying float K;void main(){K=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,o;varying float K;void main(){float w=fract(t*.45),p=exp(-pow((K-w)*13.,2.))+exp(-pow((K-1.+w)*13.,2.));gl_FragColor=vec4(vec3(1.,.42,.16)*(.3+2.6*p)*o,1.);}' }), links = new THREE.LineSegments(lg, lm); links.frustumCulled = false; four.add(links); four.visible = false; near.add(four);
   const envQ = new THREE.Vector3(), sunW = new THREE.Vector3(), q = new THREE.Vector3(); let mx = 0, my = 0, ex = 0, ey = 0, envAt = -9, intro = reduced ? 1 : 0;
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   earth.globe.rotation.y = 2.2;
@@ -40,7 +40,7 @@ async function boot() {
     earth.globe.rotation.y += dt * .006; earth.drift.value += dt * .00035;
     cf.updateMatrixWorld(); q.copy(sunW).transformDirection(cf.matrixWorldInverse);
     sun.position.copy(q).multiplyScalar(10); shine.position.set(-q.x * .3, -6, 2);
-    if (envAt < 0 || envQ.angleTo(q) > .09) { envAt = 1; envQ.copy(q); const old = near.environment; near.environment = orbitEnv(s.r, q.clone(), new THREE.Vector3(0, -1, -.25).normalize()); near.environmentIntensity = 1.5; old && old.dispose(); }
+    if (envAt < 0 || envQ.angleTo(q) > .09) { envAt = 1; envQ.copy(q); const old = near.environment; near.environment = orbitEnv(s.r, q.clone(), new THREE.Vector3(0, -1, -.25).normalize()); near.environmentIntensity = 3; old && old.dispose(); }
     const narrow = s.w / s.h < 1;
     rig.position.set(narrow ? P.sx(p) * .32 : P.sx(p) * Math.min(1.15, s.w / s.h / 1.7) , P.sy(p) + (narrow ? 1.5 : 0) + Math.sin(t * .4) * .05 + (1 - I) * -1.2, P.sz(p) * (narrow ? 1.35 : 1) - (1 - I) * 9);
     rig.rotation.set(P.rx(p) + ey * .12 + Math.sin(t * .23) * .03, P.ry(p) + ex * .3 + t * .02 * (1 - p), P.rz(p));

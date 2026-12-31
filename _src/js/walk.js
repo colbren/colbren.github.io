@@ -1,9 +1,10 @@
 // WorldWalk intro: a hall of street photos kept as glass spheres. Five of them unroll, get cut where they match, join into one strip and close around you.
 import * as THREE from 'three';
 import { stage, scrub, track, beats, texture, lerp, smooth, clamp, reduced, small } from './kit.js';
+import { hdr, scan, dome, NOISE } from './photo.js';
 import route from './route.json';
 
-const D = Math.PI / 180, N = 5, TOTAL = 1836, FLOOR = -1, seams = route.seams.map(x => x * D), off = route.off.map(x => x * D);
+const TURN = .3, D = Math.PI / 180, N = 5, TOTAL = 1836, FLOOR = -1, seams = route.seams.map(x => x * D), off = route.off.map(x => x * D);
 const S0 = -80 * D, S1 = 1250 * D, HOME = 58 * D; // the strip's two ends, and the heading the viewer opens on
 const range = [...Array(N)].map((_, i) => [i ? seams[i - 1] : S0, i < N - 1 ? seams[i] : S1]), mid = range.map(([a, b]) => (a + b) / 2);
 const host = document.querySelector('[data-walk]');
@@ -11,20 +12,21 @@ if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 
 const GLASS = `
   float box(vec2 p,vec2 c,vec2 h,float s){vec2 d=smoothstep(h+s,h-s,abs(p-c));return d.x*d.y;}
-  vec3 room(vec3 r){float up=max(r.y,0.);vec3 c=mix(vec3(.018,.024,.05),vec3(.09,.12,.2),pow(1.-abs(r.y),5.));vec2 q=r.xz/max(r.y,.06);
-    c+=vec3(1.,.96,.9)*1.5*box(q,vec2(-.75,.35),vec2(.34,.8),.06)*step(.06,r.y);c+=vec3(.75,.86,1.)*.8*box(q,vec2(1.5,-.4),vec2(.22,1.1),.08)*step(.06,r.y);return c;}`;
+  uniform sampler2D hall;vec3 hallAt(vec3 r,float l){vec3 c=textureLod(hall,vec2(fract(atan(r.z,r.x)/6.2831853+.5+${TURN}),asin(clamp(r.y,-1.,1.))/3.14159265+.5),l).rgb;return (exp2(c*12.0001)-1.)/64.;}
+  // what the glass reflects: the hangar it stands in, with its windows
+  vec3 room(vec3 r){vec3 c=hallAt(r,1.5);c=c/(1.+c*.12);return c*mix(vec3(.62,.72,1.),vec3(1.1,.95,.8),clamp(dot(c,vec3(.5)),0.,1.))*.55;}`;
 const GRADE = `vec3 grade(vec3 c){vec3 g=pow(max(c,0.),vec3(1./2.2));float l=dot(g,vec3(.299,.587,.114));g=mix(vec3(l),g,1.08);g=(g-.5)*1.07+.5;return pow(clamp(g,0.,1.),vec3(2.2));}`;
 
 async function boot() {
   const s = stage(host, { bloom: [.2, .55, .92] }), r = s.r; r.toneMapping = THREE.NoToneMapping;
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .02, 160); sc.background = new THREE.Color(0x03040a); s.compose(sc, cam);
   const file = i => `/assets/pano/sfkyo-${i}${small || i > 1 ? '-2k' : ''}.webp`, wrap = t => { t.wrapS = THREE.RepeatWrapping; return t; };
-  const [small5, ...big] = await Promise.all([texture('/assets/pano/five.webp'), ...[0, 1, 2, 3, 4].map(i => texture(file(i), { aniso: 16 }).then(wrap))]);
+  const [hall, CO, small5, ...big] = await Promise.all([hdr('hangar'), scan('concrete'), texture('/assets/pano/five.webp'), ...[0, 1, 2, 3, 4].map(i => texture(file(i), { aniso: 16 }).then(wrap))]);
   const curve = route.fit.map(f => { const t = new THREE.DataTexture(new Uint8Array(f.curve), 1, 128, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; });
 
   // ---- the five that matter: each is a sheet that can be a ball, flat, or part of the finished trip
   const PN = 640, pathD = new Float32Array(PN * 4), path = new THREE.DataTexture(pathD, PN, 1, THREE.RGBAFormat, THREE.FloatType);
-  const G = { path: { value: path }, wind: { value: 0 }, latK: { value: 0 }, latA: { value: -34 * D }, latB: { value: 55 * D }, merge: { value: 0 }, glow: { value: 0 }, out: { value: 0 } };
+  const G = { hall: { value: hall }, path: { value: path }, wind: { value: 0 }, latK: { value: 0 }, latA: { value: -34 * D }, latB: { value: 55 * D }, merge: { value: 0 }, glow: { value: 0 }, out: { value: 0 } };
   const vert = `uniform sampler2D path;uniform float wind,latK,roll,mir;uniform vec3 pos;attribute vec2 q;varying float S;varying float La;varying vec3 Wp,Nn,Tt;varying float Y;
     vec4 P(float s){float f=clamp((s-(${S0.toFixed(5)}))/(${(S1 - S0).toFixed(5)}),0.,1.)*${PN - 1}.;float i=floor(f);return mix(texelFetch(path,ivec2(int(i),0),0),texelFetch(path,ivec2(min(int(i)+1,${PN - 1}),0),0),f-i);}
     uniform float c;
@@ -69,10 +71,16 @@ async function boot() {
     const mk = mir => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...u, mir: { value: mir } }, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, transparent: !!mir, alphaToCoverage: !mir })); m.frustumCulled = false; m.renderOrder = mir ? -5 : 0; sc.add(m); return m; };
     return { u, real: mk(0), mirror: mk(1) };
   });
-  // a low band of light where the floor meets the dark
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(120, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float k;varying vec3 d;float H(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){float y=abs(d.y+.012),side=.5+.5*d.x;vec3 c=vec3(.0012,.0015,.004)+vec3(.008,.012,.03)*exp(-y*5.5)+mix(vec3(.02,.018,.05),vec3(.075,.026,.012),smoothstep(.25,.9,side))*exp(-y*15.)*k*.7;gl_FragColor=vec4(c+(H(gl_FragCoord.xy)-.5)*.0012,1.);
+  // the hangar behind everything, after sunset and out of focus
+  const sky = dome(hall, { R: 120, turn: TURN, gain: .075, blur: .02, grade: 'c=c/(1.+c*1.4);c*=mix(vec3(.45,.55,.85),vec3(1.1,.95,.82),smoothstep(.0,.5,dot(c,vec3(1.6))))*smoothstep(-.12,.02,n.y);' }); sky.renderOrder = -10; sc.add(sky);
+  // polished concrete, reflecting the windows
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(118, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, transparent: true, uniforms: { hall: { value: hall }, cC: { value: CO.c }, cN: { value: CO.n } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `uniform sampler2D cC,cN;varying vec3 w;${NOISE}${GLASS}
+    void main(){vec2 p=w.xz;vec3 V=normalize(cameraPosition-w);float ds=distance(cameraPosition,w),st=fbz(p*.45)*.6+fbz(p*2.1)*.4;vec3 a=texture2D(cC,p*.21).rgb,b=texture2D(cC,mat2(.8,.6,-.6,.8)*p*.13).rgb;vec3 c=mix(a,b,.5)*vec3(1.02,1.,1.)*(.35+1.1*st);vec3 t=texture2D(cN,p*.21).rgb;vec3 n=normalize(vec3((t.x-.5)*.10+(fbz(p*1.1)-.5)*.03,1.,(t.y-.5)*.10+(fbz(p*1.1+9.)-.5)*.03));
+      vec2 jn=abs(fract(p/6.)-.5)*6.;c*=1.-.6*smoothstep(2.985,2.995,max(jn.x,jn.y));
+      vec3 R=reflect(-V,n);float F=.04+.96*pow(1.-max(dot(n,V),0.),5.);vec3 h=hallAt(normalize(vec3(R.x,abs(R.y),R.z)),4.+2.5*st);h=h/(1.+h*.35);
+      c=c*.10*mix(vec3(.8,.88,1.1),vec3(1.),st)+h*.10*F*(1.35-.8*st);c=mix(c,vec3(.012,.0115,.014),1.-exp(-max(ds-8.,0.)*.022));gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
-    }` })); sky.renderOrder = -10; sc.add(sky);
+    }` })); ground.position.y = FLOOR; ground.renderOrder = -7; sc.add(ground);
   // where the spheres stand in the hall
   const spot = [[1.62, 0], [-3.4, -7.5], [3.8, -14.5], [-5.2, -22], [4.6, -31]].map(([x, z]) => new THREE.Vector3(x, 0, z));
 
@@ -82,7 +90,7 @@ async function boot() {
   cards.sort((a, b) => a[1] - b[1]);
   const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); quad.setIndex([0, 1, 2, 0, 2, 3]); quad.instanceCount = M;
   quad.setAttribute('o', new THREE.InstancedBufferAttribute(new Float32Array(cards.flat()), 3)); quad.setAttribute('h', new THREE.InstancedBufferAttribute(new Float32Array(cards.flatMap(() => [Math.floor(rnd() * 5), rnd(), rnd(), rnd()])), 4));
-  const F = { five: { value: small5 }, t: { value: 0 }, fade: { value: 1 }, focus: { value: 5 }, sharp: { value: 1 } };
+  const F = { hall: { value: hall }, five: { value: small5 }, t: { value: 0 }, fade: { value: 1 }, focus: { value: 5 }, sharp: { value: 1 } };
   const card = (mir, frag, extra = '') => { const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: extra ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...F, mir: { value: mir } }, vertexShader: `attribute vec3 o;attribute vec4 h;uniform float mir,fade,focus,t;varying vec2 v;varying vec4 H;varying vec3 U,Vv,Bk;varying float soft,dist;varying float hy;
     void main(){float r=o.z;float sink=(1.-fade)*(1.2+h.w*2.);vec3 c=vec3(o.x,${FLOOR}.+r-sink,o.y);H=h;v=position.xy;
       ${extra ? `vec3 w=vec3(o.x,${FLOOR}.,o.y)+vec3(v.x,0.,v.y)*r*3.4;dist=distance(cameraPosition,c);U=Vv=Bk=vec3(0.);soft=0.;hy=0.;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);` : `if(mir>.5)c.y=2.*(${FLOOR}.)-c.y;Bk=normalize(cameraPosition-c);dist=distance(cameraPosition,c);U=normalize(cross(vec3(0.,1.,0.),Bk));Vv=cross(Bk,U);soft=clamp(abs(1./dist-1./focus)*.16,0.,.6)+fwd(dist,r);

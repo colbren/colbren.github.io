@@ -2,6 +2,7 @@
 // a jointed arm with a two-finger gripper, and a base-station antenna. +x is forward, wheels touch y = 0. Units are metres.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { wrap } from './photo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(91);
@@ -10,13 +11,16 @@ const brushed = vertical => { const t = canvas(256, 256, (g, w) => { g.fillStyle
 // Fine horizontal ridges, the look of a printed part
 const layers = () => { const t = canvas(4, 64, (g, w, h) => { for (let y = 0; y < h; y++) { const v = Math.sin(y / h * Math.PI * 16); g.fillStyle = `rgb(128,${128 + v * 34 | 0},250)`; g.fillRect(0, y, w, 1); } }, false); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 14); return t; };
 
-export function makeRover({ tire = 0x5a9a8a, dust = 1 } = {}) {
+export function makeRover({ tire = 0x5a9a8a, dust = 1, scans = null } = {}) {
   const G = new THREE.Group(), M = THREE.MeshPhysicalMaterial, V = THREE.Vector3, PI = Math.PI, br = brushed(false);
   // Dust settles on lower and upward-facing surfaces
   const dusty = (m, k = 1) => { m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vWp;varying vec3 vWn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 q4=vec4(position,1.);vec3 n4=normal;\n#ifdef USE_INSTANCING\nq4=instanceMatrix*q4;n4=mat3(instanceMatrix)*n4;\n#endif\nvWp=(modelMatrix*q4).xyz;vWn=normalize(mat3(modelMatrix)*n4);'); s.fragmentShader = `varying vec3 vWp;varying vec3 vWn;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n` + s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float du=smoothstep(.35,1.,vWn.y)*(.3+.7*ns(vWp*30.))+smoothstep(.34,.0,vWp.y)*.75*ns(vWp*18.)+.16*ns(vWp*9.)-.1;du=clamp(du,0.,1.)*${(k * dust).toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.19,.10),du*.6);roughnessFactor=mix(roughnessFactor,1.,du*.8);`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-du*.75;'); }; m.customProgramCacheKey = () => 'dust' + k + '/' + dust; return m; };
   const alu = dusty(new M({ color: 0xbfc3c8, metalness: 1, roughness: .72, roughnessMap: br }), .55), plate = dusty(new M({ color: 0x17181b, metalness: .1, roughness: .5, clearcoat: .3, clearcoatRoughness: .5 }), .3), black = dusty(new M({ color: 0x0d0e10, roughness: .46 }), .28), steel = new M({ color: 0xd9dbde, metalness: 1, roughness: .26 }),
     mint = dusty(new M({ color: tire, roughness: .5, clearcoat: .12, clearcoatRoughness: .55 }), 1.25), red = dusty(new M({ color: 0xc8102e, roughness: .42, clearcoat: .3 }), .4), blue = dusty(new M({ color: 0x1457b8, roughness: .45, clearcoat: .2 }), .4), grey = dusty(new M({ color: 0x9a9fa3, roughness: .55 }), .5), brass = new M({ color: 0xc8a76a, metalness: 1, roughness: .35 }), cable = new M({ color: 0x0b0b0d, roughness: .55 }), wine = new M({ color: 0x6d1328, roughness: .5 }), pcb = new M({ color: 0xe5e2da, roughness: .5 });
+  // handling marks, scratches and grime, taken from scanned metal and concrete
+  if (scans) { const S = scans, sc = (k, hi) => `float a0=fbz(p.xy*${k}.+p.z*${k + 3}.),b0=smoothstep(.62,.7,vnz(vec2(p.x*38.+p.y*9.,p.z*300.+p.y*240.)))*vnz(p.xz*21.);diffuseColor.rgb*=.80+.34*a0;dRough=(a0-.5)*.42-b0*.14;diffuseColor.rgb*=1.-smoothstep(.56,.74,fbz(p.zy*7.+p.x*5.))*${hi};`;
+    wrap(alu, S.paint, { scale: 3.2, bump: .22, colour: 0, rough: .8, dirt: sc(9, '.3') }); alu.roughness = .5; for (const m of [plate, black]) wrap(m, S.concrete, { scale: 5, bump: .22, colour: 0, rough: .5, dirt: sc(14, '.25') }); wrap(grey, S.concrete, { scale: 4, bump: .15, colour: 0, rough: .5, dirt: sc(8, '.35') }); wrap(mint, S.concrete, { scale: 7, bump: .35, colour: 0, rough: .6, dirt: sc(16, '.35') }); for (const m of [red, blue]) wrap(m, S.paint, { scale: 6, bump: .25, colour: 0, rough: .6, dirt: sc(18, '.3') }); }
   const add = (g, m, p = [0, 0, 0], r = [0, 0, 0], to = G) => { const o = new THREE.Mesh(g, m); o.position.set(...p); o.rotation.set(...r); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
   const rb = (w, h, d, r = .004, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), cyl = (r, h, n = 32, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n);
   const chain = (pts, r, m, to = G, n = 48) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V(...p))), n, r, 7), m, [0, 0, 0], [0, 0, 0], to);

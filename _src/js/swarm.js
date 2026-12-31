@@ -1,11 +1,11 @@
 // Robot swarm: drag a robot and the rest hold formation. Scroll, and the lab floor gives way to the orbit it stood in for.
 import * as THREE from 'three';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { studio } from './lux.js';
+import { hdr, light, scan } from './photo.js';
 import { makeBot } from './botmodel.js';
 import { makeBench } from './bench.js';
 import { stage, scrub, track, beats, clamp, lerp, smooth, reduced } from './kit.js';
-import { makeEarth, makeStars, makeCubeSat, orbitEnv } from './earth.js';
+import { makeEarth, makeStars, makeCubeSat, satScans, orbitEnv } from './earth.js';
 
 
 const host = document.querySelector('[data-swarm]');
@@ -14,13 +14,13 @@ async function boot() {
   const s = stage(host, { shadows: 'soft', bloom: [.2, .5, .95], tone: 1.05 }), r = s.r;
   const far = new THREE.Scene(), lab = new THREE.Scene(), cf = new THREE.PerspectiveCamera(32, 1, .01, 100), cam = new THREE.PerspectiveCamera(32, 1, .01, 30);
   const look3 = { cam, ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .012, vig: .3, con: 1.08 } }; s.compose(far, cf, look3); const np = new RenderPass(lab, cam); np.clear = false; np.clearDepth = true; s.comp.insertPass(np, 1); s.onSize.push((w, h) => { for (const c of [cf, cam]) { c.aspect = w / h; c.fov = w / h < .9 ? 46 : 32; c.updateProjectionMatrix(); } });
-  const room = studio(r, { top: 0x1c1f26, low: 0x050608, boxes: [{ p: [-5, 6, 3], s: [6, 4], k: 13, c: 0xfff1de }, { p: [7, 4, -1], s: [1.6, 8], k: 14, c: 0xd8e7ff }, { p: [0, 8, -4], s: [9, 1.6], k: 11 }, { p: [-8, 2, -5], s: [1.2, 6], k: 10, c: 0xbfd6ff }] }); lab.environment = room;
-  const B = makeBench(s, lab, cam, room), { key, top, table, sh, backdrop, mirror } = B;
+  const [photo, floor, scans] = await Promise.all([hdr('lab'), scan('floor'), satScans()]), TURN = .12, room = light(r, photo, { turn: TURN, boxes: [{ p: [-5, 6, 3], s: [5, 3.4], k: 11, c: 0xfff1de }, { p: [7, 4, -1], s: [1.4, 7], k: 9, c: 0xd8e7ff }] }); lab.environment = room;
+  const B = makeBench(s, lab, cam, room, .7, { photo, turn: TURN, floor }), { key, top, table, sh, backdrop, mirror } = B;
 
   const FORM = { diamond: [[.24, 0], [0, .24], [-.24, 0], [0, -.24]], line: [[.36, 0], [.12, 0], [-.12, 0], [-.36, 0]], square: [[.17, .17], [-.17, .17], [-.17, -.17], [.17, -.17]] }, names = Object.keys(FORM); let form = 'diamond', auto = !reduced;
   const proto = makeBot();
   const bots = [0, 1, 2, 3].map(i => { const a = i ? makeBot() : proto, m = a.group.clone(true); lab.add(a.group); mirror.add(m); a.group.traverse(o => { if (o.isMesh) o.userData.i = i; }); const p = FORM.diamond[i]; return { a, m, x: p[0] * 1.5, z: p[1] * 1.5, th: i, v: 0, tx: 0, tz: 0 }; }); mirror.traverse(o => { if (o.isMesh) o.castShadow = false; });
-  const sats = bots.map(() => { const c = makeCubeSat(); c.group.scale.setScalar(.034); c.group.visible = false; lab.add(c.group); return c; });
+  const sats = bots.map(() => { const c = makeCubeSat({ scans }); c.group.scale.setScalar(.034); c.group.visible = false; lab.add(c.group); return c; });
   s.moving = bots.map((b, i) => ({ get o() { return sats[i].group.visible && b.a.group.scale.x < .5 ? sats[i].group : b.a.group; }, get r() { return b.a.group.scale.x < .5 ? .24 : .075; }, c: [0, .04, 0], get floor() { return b.a.group.scale.x < .5 ? -9 : .002; } }));
   // Ranging links between robots, with a pulse running along each
   const pairs = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], lg = new THREE.BufferGeometry(), lp = new Float32Array(36), lt = new Float32Array(12); pairs.forEach((_, i) => { lt[i * 2] = 0; lt[i * 2 + 1] = 1; }); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('t', new THREE.BufferAttribute(lt, 1)); const lm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: { value: 0 } }, vertexShader: `attribute float t;varying float k;void main(){k=t;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `uniform float time;varying float k;void main(){float w=fract(time*.7);float p=exp(-pow((k-w)*14.,2.))+exp(-pow((k-1.+w)*14.,2.));gl_FragColor=vec4(vec3(1.,.36,.12)*(.35+p*3.),1.);}` }); const links = new THREE.LineSegments(lg, lm); links.frustumCulled = false; links.renderOrder = 4; lab.add(links);
@@ -49,6 +49,6 @@ async function boot() {
     ping.visible = space < .5; ping.material.uniforms.t.value = reduced ? .4 : t; ping.material.uniforms.o.value = 1 - smooth(0, .4, space); bots.forEach((b, i) => ping.material.uniforms.b.value[i].set(b.x, b.z)); top.uniforms.o.value = 1 - space; table.visible = backdrop.visible = space < .995; sh.material.opacity = .5 * (1 - space); mirror.visible = space < .5; B.due = space < .6;
     const wide = s.w / s.h > 1.1, az = K.az(p) + ex * .25 + (reduced ? 0 : Math.sin(t * .1) * .08), d = K.d(p) * (wide ? 1 : 1.45); look.set(0, .035, 0); cam.position.set(Math.sin(az) * d, K.h(p) - ey * .08 + .03, Math.cos(az) * d); cam.lookAt(look); cam.setViewOffset(s.w, s.h, wide ? -s.w * .165 : 0, wide ? 0 : s.h * .1, s.w, s.h);
     if (earth) { far.visible = space > .01; cf.position.set(.12, 1.32 + ey * .01, .75); cf.lookAt(.1 + ex * .05, .72 + .1 * space, -.4); cf.rotation.z += .12; earth.globe.rotation.y += dt * .012; earth.drift.value += dt * .0004; }
-    if (space > .3 && !envO) envO = orbitEnv(r, new THREE.Vector3(.7, .55, .45).normalize(), new THREE.Vector3(0, -1, 0)); lab.environment = space > .4 && envO ? envO : room; lab.environmentIntensity = space > .4 ? 1.2 : 1.05; look3.dof.f = cam.position.distanceTo(look) - .1; look3.dof.a = .0075 * (1 - smooth(.42, .56, p)); look3.ao.k = 1 - space; key.intensity = lerp(3.6, 3.4, space); r.toneMappingExposure = 1.05; say(p);
+    if (space > .3 && !envO) envO = orbitEnv(r, new THREE.Vector3(.7, .55, .45).normalize(), new THREE.Vector3(0, -1, 0)); lab.environment = space > .4 && envO ? envO : room; lab.environmentIntensity = space > .4 ? 1.2 : .42; look3.dof.f = cam.position.distanceTo(look) - .1; look3.dof.a = .0075 * (1 - smooth(.42, .56, p)); look3.ao.k = 1 - space; key.intensity = lerp(3.6, 3.4, space); r.toneMappingExposure = 1.05; say(p);
   });
 }

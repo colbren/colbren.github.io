@@ -68,12 +68,12 @@ export function stage(host, { bloom = null, alpha = false, shadows = false, maxD
     if (!s.frame) { s.running = false; return; }
     const raw = last ? now - last : 16; last = now; const dt = Math.min(raw, 50) / 1000; s.t += dt;
     s.frame(dt, s.t); if (s.draw) s.draw();
-    // Drop resolution a step if this machine can't hold the frame rate.
-    if (raw < 1000 && ++n > 12) { slow = slow ? slow * .92 + raw * .08 : raw; if (slow > 21 && n > 40) { n = 0; slow = 0; if (s.look && fit < .75 && s.look.q > 0) s.look.q--; else if (s.look ? fit > .5 : dpr > .8) { fit *= .84; if (!s.look) dpr = Math.max(.8, dpr * .8); size(true); } } }
+    // Drop resolution a step if this machine can't hold the frame rate. One long frame while something loads doesn't count as slow.
+    if (raw < 1000 && ++n > 12) { const f = Math.min(raw, 45); slow = slow ? slow * .92 + f * .08 : f; if (slow > 21 && n > 40) { n = 0; slow = 0; if (s.look && fit < .75 && s.look.q > 0) s.look.q--; else if (s.look ? fit > .5 : dpr > .8) { fit *= .84; if (!s.look) dpr = Math.max(.8, dpr * .8); size(true); } } }
     if (once === true) return;
     if (s.visible && !document.hidden) requestAnimationFrame(tick); else s.running = false;
   }
-  s.go = f => { s.frame = f; size(true); if (window.__cap && !host.closest('.pano')) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__s = s; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
+  s.go = f => { s.frame = f; size(true); if (window.__cap && !host.closest('.pano')) { host.classList.add('ready'); window.__step = dt => { s.t += dt; f(dt, s.t); s.draw && s.draw(); }; window.__s = s; (window.__scenes ??= {})[Object.keys(host.dataset)[0]] = { s, step: window.__step }; window.__step(.001); return; } start(); if (!s.running) tick(performance.now(), true); host.classList.add('ready'); };
   return s;
 }
 

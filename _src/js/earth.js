@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { texture, small } from './kit.js';
 import { boardTex } from './surfaces.js';
+import { wrap, scan } from './photo.js';
 
 // ---------- Earth: day/night, drifting clouds with shadows, sun glint, and a ray-marched atmosphere ----------
 export async function makeEarth({ hi = !small } = {}) {
@@ -21,6 +22,9 @@ export async function makeEarth({ hi = !small } = {}) {
         vec3 E=normalize(cross(vec3(0,1,0),N)),U=cross(N,E);
         vec2 cu=vUv+vec2(drift,0.);
         float c=texture2D(clouds,cu).r;
+        // break the cloud map up with finer copies of itself, so it holds up close
+        float near=smoothstep(1.6,.35,distance(cameraPosition,vP)),f1=texture2D(clouds,cu*7.3+.31).r,f2=texture2D(clouds,cu*23.7+.13).r;
+        c=clamp(c+(c*(1.-c)*4.)*((f1-.42)*.55+(f2-.42)*.4)*near,0.,1.);
         vec2 toSun=vec2(dot(sun,E),dot(sun,U));
         float mu=dot(N,sun);
         float sh=texture2D(clouds,cu+toSun*vec2(.0016,.0032)/max(mu,.25)).r;
@@ -28,7 +32,8 @@ export async function makeEarth({ hi = !small } = {}) {
         vec2 px=vec2(1./4096.,1./2048.);
         float cx=texture2D(clouds,cu+vec2(px.x*1.5,0)).r-texture2D(clouds,cu-vec2(px.x*1.5,0)).r;
         float cy=texture2D(clouds,cu+vec2(0,px.y*1.5)).r-texture2D(clouds,cu-vec2(0,px.y*1.5)).r;
-        vec3 CN=normalize(N-(E*cx+U*cy)*.9);
+        vec2 fx=vec2(1./4096.,0.),fy=vec2(0.,1./2048.);cx+=(texture2D(clouds,(cu+fx*.2)*7.3+.31).r-texture2D(clouds,(cu-fx*.2)*7.3+.31).r)*.9*near;cy+=(texture2D(clouds,(cu+fy*.2)*7.3+.31).r-texture2D(clouds,(cu-fy*.2)*7.3+.31).r)*.9*near;
+        vec3 CN=normalize(N-(E*cx+U*cy)*1.15);
         float lit=smoothstep(-.04,.32,mu)*max(mu,0.)*1.05+smoothstep(-.12,.1,mu)*.02;
         // sunlight reddens as it grazes the edge
         vec3 light=mix(vec3(1.,.42,.16),vec3(1.,.97,.92),smoothstep(-.02,.34,mu))*lit;
@@ -98,13 +103,15 @@ function cells(cols, rows) {
       const X = x * 256 + pad, Y = y * 152 + pad, w = 256 - 2 * pad, h = 152 - 2 * pad, k = 26;
       g.save(); g.beginPath(); g.moveTo(X + k, Y); g.lineTo(X + w - k, Y); g.lineTo(X + w, Y + k); g.lineTo(X + w, Y + h); g.lineTo(X, Y + h); g.lineTo(X, Y + k); g.closePath(); g.clip();
       if (mode) { g.fillStyle = '#003a30'; g.fillRect(X, Y, w, h); }
-      else { const q = g.createLinearGradient(X, Y, X + w, Y + h), v = ((x * 7 + y * 13) % 5) * 2; q.addColorStop(0, `rgb(${10 + v},${17 + v},${46 + v * 2})`); q.addColorStop(1, `rgb(${5 + v},${8 + v},${26 + v * 2})`); g.fillStyle = q; g.fillRect(X, Y, w, h); }
+      else { const q = g.createLinearGradient(X, Y, X + w, Y + h), v = ((x * 7 + y * 13) % 5) * 1.6; q.addColorStop(0, `rgb(${13 + v},${16 + v},${29 + v * 1.5})`); q.addColorStop(1, `rgb(${8 + v},${9 + v},${17 + v * 1.4})`); g.fillStyle = q; g.fillRect(X, Y, w, h); }
       g.strokeStyle = mode ? '#0070d0' : 'rgba(178,188,208,.34)'; g.lineWidth = 1; for (let i = 6; i < w; i += 7) { g.beginPath(); g.moveTo(X + i, Y); g.lineTo(X + i, Y + h); g.stroke(); }
       g.fillStyle = mode ? '#0050f0' : 'rgba(205,212,224,.82)'; g.fillRect(X, Y + h * .5 - 2, w, 4); g.fillRect(X, Y + h - 6, w, 6);
       g.restore();
     }
   };
-  return { map: canvasTex(W, H, paint(0)), rm: canvasTex(W, H, paint(1), { srgb: false }) };
+  // every cell is bonded at a very slightly different angle, so each one catches the light differently
+  const tilt = g => { g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, W, H); let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647 - .5; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const a = rnd() * 9, b = rnd() * 9, q = g.createLinearGradient(x * 256, y * 152, x * 256 + 256, y * 152 + 152); q.addColorStop(0, `rgb(${128 + a - 2.5},${128 + b - 2.5},255)`); q.addColorStop(1, `rgb(${128 + a + 2.5},${128 + b + 2.5},255)`); g.fillStyle = q; g.fillRect(x * 256 + 7, y * 152 + 7, 242, 138); } };
+  return { map: canvasTex(W, H, paint(0)), rm: canvasTex(W, H, paint(1), { srgb: false }), tilt: canvasTex(W, H, tilt, { srgb: false }) };
 }
 function foil() { // crinkled kapton: heightfield of random facets turned into a normal map
   const n = 256, h = new Float32Array(n * n); let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -112,11 +119,16 @@ function foil() { // crinkled kapton: heightfield of random facets turned into a
   return canvasTex(n, n, g => { const im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = h[y * n + (x + 1) % n] - h[i], dy = h[((y + 1) % n) * n + x] - h[i], l = Math.hypot(dx, dy, 1.1); im.data.set([128 - 127 * dx / l, 128 - 127 * dy / l, 128 + 127 * 1.1 / l, 255], i * 4); } g.putImageData(im, 0, 0); }, { srgb: false, repeat: [1.4, 1.4] });
 }
 
-export function makeCubeSat({ inside = false } = {}) {
+export const satScans = () => Promise.all([scan('paint'), scan('concrete')]).then(([paint, concrete]) => ({ paint, concrete }));
+export function makeCubeSat({ inside = false, scans = null } = {}) {
   const G = new THREE.Group(), M = THREE.MeshPhysicalMaterial;
   const alu = new M({ color: 0xc6cad0, metalness: 1, roughness: .32 }), dark = new M({ color: 0x16181b, metalness: .7, roughness: .42 });
   const gold = new M({ color: 0xffa53a, metalness: 1, roughness: .2, normalMap: foil(), normalScale: new THREE.Vector2(.9, .9) });
-  const black = new M({ color: 0x050506, metalness: .2, roughness: .7 }), white = new M({ color: 0xe9e9e6, metalness: 0, roughness: .55 });
+  const black = new M({ color: 0x0a0a0b, metalness: .2, roughness: .7 }), white = new M({ color: 0xe2e1dc, metalness: 0, roughness: .6 });
+  if (scans) { // machined, anodised and handled: fine scratches, uneven sheen, dulled edges
+    wrap(alu, scans.paint, { scale: .9, bump: .07, colour: 0, rough: .85, dirt: 'float sc=vnz(vec2(p.x*260.+p.z*260.,p.y*9.)),bl=fbz(p.xy*5.+p.z*7.);diffuseColor.rgb*=.74+.2*bl+.1*sc;dRough=.12*sc+.16*bl;' });
+    wrap(dark, scans.paint, { scale: 1.4, bump: .15, colour: 0, rough: .9, dirt: 'diffuseColor.rgb*=.7+.8*fbz(p.xy*9.+p.z*5.);' }); wrap(white, scans.concrete, { scale: 1.1, bump: .12, colour: 0, dirt: 'diffuseColor.rgb*=.82+.22*fbz(p.xy*6.+p.z*6.);' });
+  }
   const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, to = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
   const box = (w, h, d, r = .012) => new RoundedBoxGeometry(w, h, d, 3, r);
   // Bus: 1 x 3 x 1 units, foil core inside an anodised frame
@@ -144,7 +156,7 @@ export function makeCubeSat({ inside = false } = {}) {
   const bolt = new THREE.CylinderGeometry(.013, .013, .012, 12); const bolts = new THREE.InstancedMesh(bolt, dark, 64); let k = 0; const mm = new THREE.Matrix4(), e = new THREE.Euler();
   for (const y of [-1.42, -.57, -.43, .43, .57, 1.42]) for (const s of [-1, 1]) for (const f of [0, 1, 2, 3]) { if (k >= 64) break; const a = f * Math.PI / 2; mm.makeRotationFromEuler(e.set(Math.PI / 2, 0, 0)); const p = new THREE.Vector3(s * .468, y, .515).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); const r = new THREE.Matrix4().makeRotationY(a); mm.premultiply(r); mm.setPosition(p); bolts.setMatrixAt(k++, mm); } bolts.count = k; G.add(bolts);
   // Body-mounted cells on the +z side
-  const bc = cells(2, 5), solar = c => new M({ map: c.map, roughnessMap: c.rm, metalnessMap: c.rm, roughness: 1, metalness: 1, clearcoat: .55, clearcoatRoughness: .16, iridescence: .3, iridescenceIOR: 1.6 });
+  const bc = cells(2, 5), solar = c => new M({ map: c.map, roughnessMap: c.rm, metalnessMap: c.rm, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: .05, clearcoatNormalMap: c.tilt, clearcoatNormalScale: new THREE.Vector2(1.6, 1.6), normalMap: c.tilt, normalScale: new THREE.Vector2(1.6, 1.6), iridescence: .18, iridescenceIOR: 1.5 });
   inside ? add(box(.8, 1.86, .025, .006), solar(bc), .4, 0, .015, 0, 0, 0, door) : add(box(.8, 1.86, .025, .006), solar(bc), 0, -.5, .49);
   // Payload telescope looking out of the +z upper unit
   add(box(.8, .84, .03, .01), dark, 0, 1, .485);
@@ -156,7 +168,7 @@ export function makeCubeSat({ inside = false } = {}) {
   add(box(.03, .3, .5, .01), dark, .49, -1, 0); for (let i = 0; i < 9; i++) add(new THREE.CylinderGeometry(.016, .016, .03, 12), gold, .505, -1.07 + (i / 4 | 0) * .07, -.14 + (i % 4) * .09, 0, 0, Math.PI / 2);
   add(box(.1, .1, .04, .01), black, -.3, 1.36, .5); add(box(.1, .1, .04, .01), black, .3, .62, .5);
   // Deployed wings: three hinged panels a side
-  const wing = cells(2, 6), wm = solar(wing), back = new M({ color: 0x9c8246, metalness: .55, roughness: .5 }), wings = [];
+  const wing = cells(2, 6), wm = solar(wing), back = new M({ color: 0x8d7a52, metalness: .35, roughness: .5 }), wings = [];
   for (const s of [-1, 1]) {
     let par = new THREE.Group(); par.position.set(s * .5, 0, -.44); G.add(par); wings.push({ g: par, s, i: 0 });
     for (let i = 0; i < 3; i++) {
@@ -181,7 +193,7 @@ export function orbitEnv(renderer, sunDir, earthDir) {
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { s: { value: sunDir }, e: { value: earthDir } },
     vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `uniform vec3 s,e;varying vec3 d;void main(){vec3 n=normalize(d);float k=dot(n,e);vec3 c=vec3(.006,.008,.012);
-      float day=smoothstep(-.35,.6,dot(n,s)+.35);c+=smoothstep(.12,.32,k)*mix(vec3(.02,.05,.13),vec3(.34,.5,.72),day);c+=smoothstep(.05,.16,k)*(1.-smoothstep(.16,.3,k))*vec3(.35,.65,1.3)*day;
+      float day=smoothstep(-.35,.6,dot(n,s)+.35);c+=smoothstep(.12,.32,k)*mix(vec3(.02,.03,.055),vec3(.42,.5,.6),day)*(.75+.5*smoothstep(-.3,.3,sin(n.x*9.+sin(n.z*7.)*2.)));c+=smoothstep(.05,.16,k)*(1.-smoothstep(.16,.3,k))*vec3(.35,.55,.9)*day;
       c+=pow(max(dot(n,s),0.),900.)*vec3(60.,54.,45.);c+=pow(max(dot(n,s),0.),12.)*vec3(.5,.42,.3);gl_FragColor=vec4(c,1.);}` })));
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(sc, .01).texture; p.dispose(); return t;
 }

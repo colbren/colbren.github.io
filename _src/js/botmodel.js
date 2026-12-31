@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boardTex } from './surfaces.js';
+import { weld } from './weld.js';
 
 export function makeBot({ tower = false } = {}) {
   const G = new THREE.Group(), M = THREE.MeshPhysicalMaterial, rb = (w, h, d, r = .001) => new RoundedBoxGeometry(w, h, d, 2, r), cyl = (r, h, n = 32) => new THREE.CylinderGeometry(r, r, h, n);
@@ -36,5 +37,5 @@ export function makeBot({ tower = false } = {}) {
   const wire = (p, c) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(v => new THREE.Vector3(...v))), 30, .0009, 6), new M({ color: c, roughness: .5 }), 0, 0, 0); [[0xe8a21a, 0], [0xc3231c, .002], [0x5b2a16, .004]].forEach(([c, d]) => wire([[-.002, .09 + d, .013], [-.02 - d, .1 + d, .024 + d], [-.03 - d, .075, .03 + d], [-.02, .052, .022 + d]], c));
   }
   if (tower) { board.roughness = .56; board.clearcoat = .25; board.clearcoatRoughness = .4; }
-  const led = add(cyl(.0023, .002, 12), new THREE.MeshBasicMaterial({ color: 0xff4f1f }), -.022, .0495, -.036); return { group: G, wheels, led };
+  const led = add(cyl(.0023, .002, 12), new THREE.MeshBasicMaterial({ color: 0xff4f1f }), -.022, .0495, -.036); weld(G, [led]); return { group: G, wheels, led };
 }

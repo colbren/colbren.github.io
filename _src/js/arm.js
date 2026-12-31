@@ -20,17 +20,17 @@ async function boot() {
 
   const sc = new THREE.Scene(), bg = new THREE.Color(0x101114); sc.background = bg; sc.fog = new THREE.Fog(bg, 2.4, 7);
   // a machine shop, photographed in HDR: it lights the scene and stands behind it, out of focus
-  const TURN = .02; sc.environment = light(r, room, { turn: TURN, boxes: [{ p: [-6, 7, 4], s: [6, 4], k: 9, c: 0xffefd9 }, { p: [8, 5, 1], s: [1.6, 8], k: 7, c: 0xe3eeff }] }); sc.environmentIntensity = .5;
-  const cam = new THREE.PerspectiveCamera(30, 1, .01, 20); const look3 = { ao: { r: .07, k: 1 }, dof: { f: 1, a: .01, m: .012 }, finish: { grain: .012, vig: .3, con: 1.1 } }; s.compose(sc, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 44 : 30; cam.updateProjectionMatrix(); });
+  const TURN = .02; sc.environment = light(r, room, { turn: TURN, boxes: [{ p: [-6, 7, 4], s: [6, 4], k: 9, c: 0xffefd9 }, { p: [8, 5, 1], s: [1.6, 8], k: 7, c: 0xe3eeff }] }); sc.environmentIntensity = .62;
+  const cam = new THREE.PerspectiveCamera(30, 1, .01, 20); const look3 = { ao: { r: .07, k: 1 }, dof: { f: 1, a: .01, m: .012 }, finish: { grain: .007, vig: .2, con: 1.1 } }; s.compose(sc, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 44 : 30; cam.updateProjectionMatrix(); });
   const key = new THREE.DirectionalLight(0xfff0dc, 2.6); key.position.set(-1.1, 1.9, 1.25); key.target.position.set(.3, .2, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0002; key.shadow.normalBias = .002;
   Object.assign(key.shadow.camera, { left: -.75, right: .85, top: .85, bottom: -.75, near: .5, far: 4.5 }); area(key, 3.2); s.areas = [key]; sc.add(key, key.target);
   const rim = new THREE.DirectionalLight(0xcfe0ff, 1.1); rim.position.set(1.5, 1, -1.5); sc.add(rim);
   const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; sc.add(world); // robot frame is z-up
   const rb0 = (w, h, d, q) => new RoundedBoxGeometry(w, h, d, 4, q), M = THREE.MeshPhysicalMaterial, add = (g, m, x = 0, y = 0, z = 0, to = world) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
-  const floor = add(rb0(1.9, 1.3, .045, .004), skin(TB, { rep: [1.5, 1.05], bump: 1.1, rough: .9, color: 0xd9cdc2, specularIntensity: .7 }), .33, .02, -.0225); floor.castShadow = false;
+  const floor = add(rb0(1.9, 1.3, .045, .004), skin(TB, { rep: [1.9, 1.3], bump: .75, rough: .8, color: new THREE.Color(1.6, 1.96, 2.25), specularIntensity: .8, clearcoat: .22, clearcoatRoughness: .32 }), .33, .02, -.0225); floor.castShadow = false;
   // the room beyond the bench, far enough back to fall out of focus
   const plateM = wrap(new M({ color: 0x9a9da1, metalness: 1, roughness: .42 }), PT, { scale: 5, bump: .3, colour: 0, dirt: 'float z0=fbz(p.xy*30.);diffuseColor.rgb*=.75+.35*z0;dRough=(z0-.5)*.35;' }); add(rb0(.24, .24, .012, .003), plateM, 0, 0, .006); for (const [x, y] of [[.1, .1], [-.1, .1], [.1, -.1], [-.1, -.1]]) { const b = add(new THREE.CylinderGeometry(.0075, .0075, .008, 6), new M({ color: 0x24262a, metalness: .9, roughness: .4 }), x, y, .015); b.rotation.x = Math.PI / 2; }
-  const back = dome(room, { R: 5.5, turn: TURN, gain: .34, blur: .028, grade: 'c=c/(1.+c*.55);c*=vec3(1.04,.98,.9)*mix(.45,1.,smoothstep(-.5,.15,n.y));' }); sc.add(back);
+  const back = dome(room, { R: 5.5, turn: TURN, gain: .62, blur: .04, grade: 'c=c/(1.+c*.6);c=mix(vec3(dot(c,vec3(.33))),c,.72);c*=vec3(.93,.98,1.06)*mix(.55,1.,smoothstep(-.5,.15,n.y));' }); sc.add(back);
   const tape = new M({ color: 0x6d3bd1, roughness: .7 }); for (const a of [0, Math.PI / 2]) { const t = add(new THREE.PlaneGeometry(.15, .018), tape, TW[0], TW[1], .0006); t.rotation.z = a + Math.PI / 4; t.castShadow = false; }
 
   const { arm, links, fing, tip, cg, mats, T } = makeArm(gltf, D, world, { paint: PT, concrete: CO }), rb = (w, h, d, q = .003) => new RoundedBoxGeometry(w, h, d, 3, q);

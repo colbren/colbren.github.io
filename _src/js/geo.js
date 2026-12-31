@@ -9,7 +9,7 @@ if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 async function boot() {
   const s = stage(host, { shadows: 'soft', bloom: [.2, .55, .94], tone: 1.05 }), r = s.r;
   const [hall, CO, FL, OK, photo, mask, land] = await Promise.all([hdr('hangar'), scan('concrete'), scan('floor'), scan('oak'), texture('/assets/img/geocloak-photo.webp'), texture('/assets/img/geocloak-masks.webp', { srgb: false }), fetch('/assets/tex/water-2k.webp').then(x => x.blob()).then(createImageBitmap)]);
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x07070a); const cam = new THREE.PerspectiveCamera(28, 1, .1, 60); s.compose(sc, cam, { ao: { r: .16, k: 1 }, finish: { grain: .012, vig: .25, con: 1.06 } }); s.onSize.push((w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); });
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x07070a); const cam = new THREE.PerspectiveCamera(28, 1, .1, 60); s.compose(sc, cam, { ao: { r: .16, k: 1 }, finish: { grain: .007, vig: .2, con: 1.06 } }); s.onSize.push((w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); });
   // an empty hangar at the end of the day, photographed in HDR: it lights the board and stands behind it, out of focus
   const TURN = .3; sc.add(dome(hall, { R: 40, turn: TURN, gain: .12, blur: .03, grade: 'c=c/(1.+c*.6);c*=mix(vec3(.5,.56,.72),vec3(1.05,.95,.85),smoothstep(.25,-.05,n.y))*mix(.25,1.,smoothstep(-.3,.0,n.y));' }));
   sc.environmentIntensity = .42; sc.environment = light(r, hall, { turn: TURN, boxes: [{ p: [-6, 7, 4], s: [7, 5], k: 9, c: 0xfff0dc }, { p: [8, 4, -1], s: [1.6, 9], k: 12, c: 0xd6e4ff }, { p: [0, 8, -6], s: [11, 2], k: 10 }] });

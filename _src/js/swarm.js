@@ -13,7 +13,7 @@ if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 async function boot() {
   const s = stage(host, { shadows: 'soft', bloom: [.2, .5, .95], tone: 1.05 }), r = s.r;
   const far = new THREE.Scene(), lab = new THREE.Scene(), cf = new THREE.PerspectiveCamera(32, 1, .01, 100), cam = new THREE.PerspectiveCamera(32, 1, .01, 30);
-  const look3 = { cam, ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .012, vig: .3, con: 1.08 } }; s.compose(far, cf, look3); const np = new RenderPass(lab, cam); np.clear = false; np.clearDepth = true; s.comp.insertPass(np, 1); s.onSize.push((w, h) => { for (const c of [cf, cam]) { c.aspect = w / h; c.fov = w / h < .9 ? 46 : 32; c.updateProjectionMatrix(); } });
+  const look3 = { cam, ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .007, vig: .2, con: 1.08 } }; s.compose(far, cf, look3); const np = new RenderPass(lab, cam); np.clear = false; np.clearDepth = true; s.comp.insertPass(np, 1); s.onSize.push((w, h) => { for (const c of [cf, cam]) { c.aspect = w / h; c.fov = w / h < .9 ? 46 : 32; c.updateProjectionMatrix(); } });
   const [photo, floor, scans] = await Promise.all([hdr('lab'), scan('floor'), satScans()]), TURN = .12, room = light(r, photo, { turn: TURN, boxes: [{ p: [-5, 6, 3], s: [5, 3.4], k: 11, c: 0xfff1de }, { p: [7, 4, -1], s: [1.4, 7], k: 9, c: 0xd8e7ff }] }); lab.environment = room;
   const B = makeBench(s, lab, cam, room, .7, { photo, turn: TURN, floor }), { key, top, table, sh, backdrop, mirror } = B;
 

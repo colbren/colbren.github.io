@@ -1,7 +1,7 @@
 // WorldWalk intro: a hall of street photos kept as glass spheres. Five of them unroll, get cut where they match, join into one strip and close around you.
 import * as THREE from 'three';
 import { stage, scrub, track, beats, texture, lerp, smooth, clamp, reduced, small } from './kit.js';
-import { hdr, scan, dome, NOISE } from './photo.js';
+import { hdr, scan, dome, NOISE_T, noiseTex } from './photo.js';
 import route from './route.json';
 
 const TURN = .3, D = Math.PI / 180, N = 5, TOTAL = 1836, FLOOR = -1, seams = route.seams.map(x => x * D), off = route.off.map(x => x * D);
@@ -18,7 +18,7 @@ const GLASS = `
 const GRADE = `vec3 grade(vec3 c){vec3 g=pow(max(c,0.),vec3(1./2.2));float l=dot(g,vec3(.299,.587,.114));g=mix(vec3(l),g,1.08);g=(g-.5)*1.07+.5;return pow(clamp(g,0.,1.),vec3(2.2));}`;
 
 async function boot() {
-  const s = stage(host, { bloom: [.2, .55, .92] }), r = s.r; r.toneMapping = THREE.NoToneMapping;
+  const s = stage(host, { bloom: [.18, .5, .92] }), r = s.r; r.toneMapping = THREE.NoToneMapping;
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .02, 160); sc.background = new THREE.Color(0x03040a); s.compose(sc, cam);
   const file = i => `/assets/pano/sfkyo-${i}${small || i > 1 ? '-2k' : ''}.webp`, wrap = t => { t.wrapS = THREE.RepeatWrapping; return t; };
   const [hall, CO, small5, ...big] = await Promise.all([hdr('hangar'), scan('concrete'), texture('/assets/pano/five.webp'), ...[0, 1, 2, 3, 4].map(i => texture(file(i), { aniso: 16 }).then(wrap))]);
@@ -74,7 +74,7 @@ async function boot() {
   // the hangar behind everything, after sunset and out of focus
   const sky = dome(hall, { R: 120, turn: TURN, gain: .075, blur: .02, grade: 'c=c/(1.+c*1.4);c*=mix(vec3(.45,.55,.85),vec3(1.1,.95,.82),smoothstep(.0,.5,dot(c,vec3(1.6))))*smoothstep(-.12,.02,n.y);' }); sky.renderOrder = -10; sc.add(sky);
   // polished concrete, reflecting the windows
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(118, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, transparent: true, uniforms: { hall: { value: hall }, cC: { value: CO.c }, cN: { value: CO.n } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `uniform sampler2D cC,cN;varying vec3 w;${NOISE}${GLASS}
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(118, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, transparent: true, uniforms: { hall: { value: hall }, cC: { value: CO.c }, cN: { value: CO.n }, nz: { value: noiseTex() } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `uniform sampler2D cC,cN;varying vec3 w;${NOISE_T}${GLASS}
     void main(){vec2 p=w.xz;vec3 V=normalize(cameraPosition-w);float ds=distance(cameraPosition,w),st=fbz(p*.45)*.6+fbz(p*2.1)*.4;vec3 a=texture2D(cC,p*.21).rgb,b=texture2D(cC,mat2(.8,.6,-.6,.8)*p*.13).rgb;vec3 c=mix(a,b,.5)*vec3(1.02,1.,1.)*(.35+1.1*st);vec3 t=texture2D(cN,p*.21).rgb;vec3 n=normalize(vec3((t.x-.5)*.10+(fbz(p*1.1)-.5)*.03,1.,(t.y-.5)*.10+(fbz(p*1.1+9.)-.5)*.03));
       vec2 jn=abs(fract(p/6.)-.5)*6.;c*=1.-.6*smoothstep(2.985,2.995,max(jn.x,jn.y));
       vec3 R=reflect(-V,n);float F=.04+.96*pow(1.-max(dot(n,V),0.),5.);vec3 h=hallAt(normalize(vec3(R.x,abs(R.y),R.z)),4.+2.5*st);h=h/(1.+h*.35);

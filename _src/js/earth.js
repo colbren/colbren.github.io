@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { weld } from './weld.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { texture, small } from './kit.js';
 import { boardTex } from './surfaces.js';
@@ -184,7 +185,7 @@ export function makeCubeSat({ inside = false, scans = null } = {}) {
   const deploy = t => { for (const w of wings) w.g.rotation.y = w.i === 0 ? w.s * (1 - t) * Math.PI * .5 : -w.s * (1 - t) * Math.PI * (w.i % 2 ? 1 : -1) * .98; };
   // t = 0 shut, 1 with the hatch swung and the stack drawn out and spread
   const open = t => { if (!inside) return; const e = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, a = e(t / .5), b = e((t - .28) / .72); door.rotation.y = -a * 2.05; stack.visible = t > .001; stack.position.set(0, -.5 + b * .12, b * 1.15); mods.forEach((m, i) => { m.position.y = (1.5 - i) * (.4 + .3 * b); }); stack.children.forEach(o => { if (o.userData.rod) o.scale.y = 1.5 + 1.05 * b; }); };
-  open(0); deploy(1); return { group: G, deploy, open, mods };
+  weld(G); open(0); deploy(1); return { group: G, deploy, open, mods };
 }
 
 // Lighting environment in orbit: black sky, blue Earthlight from below, a small hot sun for reflections.

@@ -31,7 +31,7 @@ if (host) boot().catch(e => { console.warn(e); host.classList.add('nogl'); });
 async function boot() {
   const D = lap(), at = (L, u) => { const f = clamp(u) * N, i = Math.min(N - 1, f | 0), k = f - i; return [lerp(L[i][0], L[i + 1][0], k), lerp(L[i][1], L[i + 1][1], k)]; };
   const s = stage(host, { shadows: 'soft', bloom: [.22, .5, .95], tone: 1.05 }), r = s.r, lab = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .01, 30);
-  const look3 = { ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .012, vig: .3, con: 1.08 } }; s.compose(lab, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 46 : 32; cam.updateProjectionMatrix(); });
+  const look3 = { ao: { r: .03, k: 1 }, dof: { f: 1, a: .012, m: .011 }, finish: { grain: .007, vig: .2, con: 1.08 } }; s.compose(lab, cam, look3); s.onSize.push((w, h) => { cam.aspect = w / h; cam.fov = w / h < .9 ? 46 : 32; cam.updateProjectionMatrix(); });
   const [photo, floor] = await Promise.all([hdr('lab'), scan('floor')]), TURN = .12, room = light(r, photo, { turn: TURN, boxes: [{ p: [-5, 6, 3], s: [5, 3.4], k: 11, c: 0xfff1de }, { p: [7, 4, -1], s: [1.4, 7], k: 9, c: 0xd8e7ff }] }); lab.environment = room; lab.environmentIntensity = 1.05;
   const B = makeBench(s, lab, cam, room, 1.05, { photo, turn: TURN, floor }), M = THREE.MeshPhysicalMaterial;
 

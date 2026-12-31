@@ -16,7 +16,7 @@ async function boot() {
 
   // The satellite is drawn after the Earth, with its own depth range.
   const { RenderPass } = await import('three/addons/postprocessing/RenderPass.js');
-  s.compose(far, cf, { cam: cn, ao: { r: .16, k: .9 }, finish: { grain: .014, vig: .2, con: 1.08 } }); const np = new RenderPass(near, cn); np.clear = false; np.clearDepth = true; s.comp.insertPass(np, 1);
+  s.compose(far, cf, { cam: cn, ao: { r: .16, k: .9 }, finish: { grain: .007, vig: .2, con: 1.08 } }); const np = new RenderPass(near, cn); np.clear = false; np.clearDepth = true; s.comp.insertPass(np, 1);
   s.onSize.push((w, h) => { for (const c of [cf, cn]) { c.aspect = w / h; c.fov = w / h < 1 ? 46 : 34; c.updateProjectionMatrix(); } });
 
   const sec = host.closest('[data-flight]'), prog = scrub(sec), say = beats(sec);
